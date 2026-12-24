@@ -313,6 +313,9 @@ wsd_args=(--dir "$sockets")
     exec "$app/Contents/MacOS/wsd" "${wsd_args[@]}" 2>&"$err_fd"
 ) &
 helpers+=($!)
+# A sign-in window or overlay can open its own Direct3D device while the game holds the first connection.
+# Only processes of this launch share the render server and its private socket.
+server_args=(--no-virgl --no-fork --multi-clients --socket-path "$sockets/vtest.sock")
 if [ "$graphics" = d3dmetal ]; then
     # D3DMetal is an Intel library: the Intel render server runs it under Rosetta. d3dmetal-native loads the
     # runtime's D3DMetal, unmodified, from its absolute path. DMN_RESIDENCY_SET=0: the game's buffers are made
@@ -325,7 +328,7 @@ if [ "$graphics" = d3dmetal ]; then
         NPT_TRUSTED_GUEST_ZEROCOPY="${NPT_TRUSTED_GUEST_ZEROCOPY:-1}" \
         NPT_D3D11_LIBRARY_PATH="$d3dmetal" NPT_DXGI_LIBRARY_PATH="$d3dmetal" NPT_D3D12_LIBRARY_PATH="$d3dmetal" \
         D3DMETAL_FRAMEWORK_PATH="$runtime/../lib/external/D3DMetal.framework" \
-        "$server/bin/virgl_test_server" --no-virgl --no-fork --socket-path "$sockets/vtest.sock" 2>&"$err_fd" &
+        "$server/bin/virgl_test_server" "${server_args[@]}" 2>&"$err_fd" &
 else
     dxmt="$runtime/graphics/dxmt-native.framework/Versions/A/dxmt-native"
     if [ -n "${HOME:-}" ]; then
@@ -343,7 +346,7 @@ else
         NPT_TRUSTED_GUEST_ZEROCOPY="${NPT_TRUSTED_GUEST_ZEROCOPY:-1}" \
         RENDER_SERVER_EXEC_PATH="$render" NPT_BACKEND=dxmt \
         NPT_D3D11_LIBRARY_PATH="$dxmt" NPT_DXGI_LIBRARY_PATH="$dxmt" NPT_D3D12_LIBRARY_PATH="$dxmt" \
-        "$runtime/graphics/bin/virgl_test_server" --no-virgl --no-fork --socket-path "$sockets/vtest.sock" 2>&"$err_fd" &
+        "$runtime/graphics/bin/virgl_test_server" "${server_args[@]}" 2>&"$err_fd" &
 fi
 helpers+=($!)
 # The input service gives the Mac's gamepads to Wine's Obelisk bus. A runtime without it starts the game without
