@@ -921,6 +921,36 @@ final class OptionalProtonModel {
             case .ge: try offloadProtonGe(locations: locations)
             }
         }
+
+        nonisolated var subdir: String {
+            switch self {
+            case .experimental: "proton-experimental"
+            case .ge: "proton-ge"
+            }
+        }
+
+        nonisolated var fallbackBuildInfo: String {
+            switch self {
+            case .experimental: "experimental-11.0-20261221 (Built Dec 27, 2026)"
+            case .ge: "GE-Proton11-20 (Built Dec 27, 2026)"
+            }
+        }
+
+        nonisolated func readBuildInfo(locations: ObeliskLocations, installed: Bool) -> String {
+            if installed {
+                let versionFile = URL(fileURLWithPath: locations.voile, isDirectory: true)
+                    .appendingPathComponent("current/linux", isDirectory: true)
+                    .appendingPathComponent(subdir, isDirectory: true)
+                    .appendingPathComponent("OBELISK_VERSION", isDirectory: false)
+                if let raw = try? String(contentsOf: versionFile, encoding: .utf8) {
+                    let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !trimmed.isEmpty {
+                        return trimmed
+                    }
+                }
+            }
+            return fallbackBuildInfo
+        }
     }
 
     enum Activity {
@@ -929,6 +959,7 @@ final class OptionalProtonModel {
     }
 
     private(set) var status: ProtonRuntimeStatus
+    private(set) var buildInfo: String
     private(set) var activity: Activity?
     var error: String?
 
@@ -947,8 +978,11 @@ final class OptionalProtonModel {
                 installedBytes: 0,
                 downloadBytes: 140_892_843
             )
+            buildInfo = kind.fallbackBuildInfo
         } else {
-            status = kind.fetchStatus(locations: locations)
+            let fetched = kind.fetchStatus(locations: locations)
+            status = fetched
+            buildInfo = kind.readBuildInfo(locations: locations, installed: fetched.installed)
         }
     }
 
@@ -957,11 +991,13 @@ final class OptionalProtonModel {
         let kind = kind
         let locations = locations
         Task {
-            let latest = await Task.detached(priority: .utility) {
-                kind.fetchStatus(locations: locations)
+            let (latest, info) = await Task.detached(priority: .utility) {
+                let st = kind.fetchStatus(locations: locations)
+                return (st, kind.readBuildInfo(locations: locations, installed: st.installed))
             }.value
             if !isBusy {
                 status = latest
+                buildInfo = info
             }
         }
     }
@@ -984,12 +1020,16 @@ final class OptionalProtonModel {
             activity = .installing
             Task {
                 do {
-                    status = try await kind.install(locations: locations)
+                    let latest = try await kind.install(locations: locations)
+                    status = latest
+                    buildInfo = kind.readBuildInfo(locations: locations, installed: latest.installed)
                 } catch {
                     self.error = Self.message(for: error)
-                    status = await Task.detached(priority: .utility) {
+                    let latest = await Task.detached(priority: .utility) {
                         kind.fetchStatus(locations: locations)
                     }.value
+                    status = latest
+                    buildInfo = kind.readBuildInfo(locations: locations, installed: latest.installed)
                 }
                 activity = nil
             }
@@ -1026,14 +1066,18 @@ final class OptionalProtonModel {
         let locations = locations
         Task {
             do {
-                status = try await Task.detached(priority: .utility) {
+                let latest = try await Task.detached(priority: .utility) {
                     try kind.offload(locations: locations)
                 }.value
+                status = latest
+                buildInfo = kind.readBuildInfo(locations: locations, installed: latest.installed)
             } catch {
                 self.error = Self.message(for: error)
-                status = await Task.detached(priority: .utility) {
+                let latest = await Task.detached(priority: .utility) {
                     kind.fetchStatus(locations: locations)
                 }.value
+                status = latest
+                buildInfo = kind.readBuildInfo(locations: locations, installed: latest.installed)
             }
             activity = nil
         }

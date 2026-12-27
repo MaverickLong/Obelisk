@@ -73,18 +73,18 @@ struct OverlayStamp {
     proton_ge: bool,
 }
 
-/// Built-in pinned fallback for `v0.1.19-metalfx` so Obelisk FX can download
+/// Built-in pinned fallback for `v0.1.20-metalfx` so Obelisk FX can download
 /// and verify the runtime overlay directly from GitHub release assets even if
 /// GitHub's REST API is rate-limited.
 fn built_in() -> OverlayRelease {
     const BASE: &str =
-        "https://github.com/SpecialOperations/voile-lkd/releases/download/v0.1.19-metalfx";
+        "https://github.com/SpecialOperations/voile-lkd/releases/download/v0.1.20-metalfx";
     OverlayRelease {
-        tag: "v0.1.19-metalfx".into(),
+        tag: "v0.1.20-metalfx".into(),
         wsd: OverlayAsset {
             url: format!("{BASE}/wsd-arm64"),
-            size: 340_416,
-            sha256: "07f2ed6fef0b1746145e1daf31ecb2f8aa20f975e6e8fa3a1e631584adf733c7".into(),
+            size: 340_464,
+            sha256: "adf436d017f4951ef4b65f5aa974646c9c4fe5fa72c6165115a6207a807576c8".into(),
         },
         fexdarwin_run: Some(OverlayAsset {
             url: format!("{BASE}/fexdarwin-run-arm64"),
@@ -123,13 +123,13 @@ fn built_in() -> OverlayRelease {
         }),
         proton_experimental: Some(OverlayAsset {
             url: format!("{BASE}/wine-proton-experimental-x86_64.tar.gz"),
-            size: 140_892_843,
-            sha256: "614512380db21d7a2b21206e66ef9648966df5a54748df7e6ec39110ef6af29c".into(),
+            size: 153_250_741,
+            sha256: "51b050c47e51fe86a88c42862512d4de736185f7f64c56a222858600fa8da6ad".into(),
         }),
         proton_ge: Some(OverlayAsset {
             url: format!("{BASE}/wine-proton-ge-x86_64.tar.gz"),
-            size: 143_620_093,
-            sha256: "8f4bfb42c18315674d60a1c957255500d87ce26d282e63896a5e4a1fce5926d0".into(),
+            size: 143_622_418,
+            sha256: "1cc54a905f1c9f3028a992aa929105d3d0bfbc915a57bfbd92201e1f4f33b14c".into(),
         }),
     }
 }
@@ -1450,7 +1450,7 @@ mod tests {
     fn built_in_release_has_valid_urls_and_checksums() {
         let rel = built_in();
         assert!(is_valid_release(&rel));
-        assert_eq!(rel.tag, "v0.1.19-metalfx");
+        assert_eq!(rel.tag, "v0.1.20-metalfx");
         assert!(rel.dxmt_native.is_some());
         assert!(rel.neptune_windows.is_some());
         assert!(rel.gst_rtsp_root.is_some());

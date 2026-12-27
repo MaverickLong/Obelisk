@@ -1536,7 +1536,6 @@ private:
 	std::atomic<bool> mic_on{true};
 	std::atomic<Source> active_source{Source::vr};
 	std::atomic<bool> reset_desktop_input{false};
-	bool touch_profile = false;
 	std::vector<MonitorFormat> desktop_monitors;
 	uint32_t desktop_fps = 60;
 	bool desktop_hevc = true;
@@ -2520,9 +2519,6 @@ private:
 			became_ready = true;
 			int32_t hmd = int32_t(mobile.number(key_hmd_type).value_or(-1));
 			hmd_title = hmd_name(hmd);
-			const auto model = HmdType(hmd);
-			touch_profile = model == HmdType::quest2 || model == HmdType::quest_pro ||
-			                model == HmdType::quest3 || model == HmdType::quest3s;
 			ipd = std::clamp(float(mobile.number(key_ipd).value_or(default_ipd_m)), 0.04f, 0.09f);
 			fov = {from_fov_json(mobile.raw(key_fov_left)).value_or(kDefaultFov[0]),
 			       from_fov_json(mobile.raw(key_fov_right)).value_or(kDefaultFov[1])};
@@ -2706,13 +2702,11 @@ private:
 				if (not sample)
 					continue;
 
-				bool use_touch;
 				float cur_ipd = default_ipd_m;
 				std::array<FovRad, 2> cur_fov = kDefaultFov;
 				std::array<FovPort, 2> cur_fov_ports{};
 				{
 					std::lock_guard lk(m);
-					use_touch = touch_profile;
 					cur_ipd = ipd;
 					cur_fov = fov;
 					cur_fov_ports = fov_ports;
@@ -2726,8 +2720,13 @@ private:
 						fprintf(stderr, "[vd-bridge] stage: headY=%.3f floor=%.3f lift=%.3f m\n",
 								sample->head.position.y, sample->floor_height, stage.lift);
 				}
+				// Virtual Desktop sends a single aim-oriented pose per physical controller
+				// across all headsets (Quest, Galaxy XR, Pico, Vive Focus, etc.), and
+				// driver_vrmin always exposes the Oculus Touch profile. Apply the aim-to-grip
+				// conversion unconditionally for physical controllers (hand tracking is
+				// excluded inside build_pose_json).
 				build_pose_json(next_id, *sample, cur_ipd, cur_fov, eye_poses, pose_scratch, &fov_cache, stage.lift,
-				                use_touch);
+				                true);
 				// Report each outcome once per hand per connection, without logging poses.
 				for (int h = 0; h < 2; ++h)
 				{

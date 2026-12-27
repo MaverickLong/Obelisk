@@ -361,20 +361,21 @@ struct SettingsView: View {
             break
         }
         let status = pe.status
+        let stateText: String
         if status.installed {
             let size = ByteCountFormatter.string(fromByteCount: Int64(status.installedBytes), countStyle: .file)
-            return status.enabled
+            stateText = status.enabled
                 ? L10n.string("ui.settings.proton_experimental_installed_size", size)
                 : L10n.string("ui.settings.proton_experimental_installed_opt_out_size", size)
-        }
-        if status.enabled {
-            return L10n.string("ui.settings.proton_experimental_pending")
-        }
-        if status.downloadBytes > 0 {
+        } else if status.enabled {
+            stateText = L10n.string("ui.settings.proton_experimental_pending")
+        } else if status.downloadBytes > 0 {
             let size = ByteCountFormatter.string(fromByteCount: Int64(status.downloadBytes), countStyle: .file)
-            return L10n.string("ui.settings.proton_experimental_download_size", size)
+            stateText = L10n.string("ui.settings.proton_experimental_download_size", size)
+        } else {
+            stateText = L10n.string("ui.settings.proton_not_installed")
         }
-        return L10n.string("ui.settings.proton_not_installed")
+        return "\(pe.buildInfo) • \(stateText)"
     }
 
     private var overlay: some View {

@@ -385,6 +385,12 @@ void test_pose_json_and_annexb_bench()
 		check(std::abs(lifted[i] - 0.5) < 2e-5, "Touch grip relative to aim");
 		check(lifted[i+7] == 0 && lifted[i+10] == 1, "native aim preserved");
 	}
+	// Hand-tracked controllers must bypass the physical Touch aim-to-grip offset even with use_touch=true.
+	TrackingSample hand_only = local;
+	hand_only.controller[1].tracked = controller_hand_tracked;
+	build_pose_json(44, hand_only, 0.064f, kDefaultFov, eyes, scratch, &cache, stage.lift, true);
+	auto hand_xr = parse_json_array(scratch, "\"xr\":[");
+	check(hand_xr[54] == 0.0 && hand_xr[57] == 1.0, "hand-tracked pose bypasses Touch controller offset");
 	local.head.position.y = -0.8f;
 	local.floor_height = 0;
 	stage.observe(local);
@@ -764,6 +770,44 @@ void test_e2e_bridge(const char * bridge_path)
 
 	check(recv_ipc(ipc_fd, ptag, pbody) && ptag == 0x10 && pbody.size() == 324 && pbody[0] == 12 &&
 	      pbody[1] == 4 && !memcmp(pbody.data() + 44 + 4 * 24, &jaw, 4), "VD tracking to VRmin IPC");
+	// Verify non-Quest headsets (e.g. Samsung Galaxy XR) still receive the aim-to-grip conversion.
+	{
+		Settings non_quest_chg;
+		non_quest_chg.set(key_hmd_type, 9999.0);
+		check(c_ch.send(control_message(Msg::mobile_setting_changed, non_quest_chg.to_json())),
+		      "send non-Quest HmdType change");
+		usleep(20'000);
+		TrackingSample nq_ts = ts;
+		nq_ts.frame_index = 4243;
+		nq_ts.controller[1].orientation = {0, 0, 0, 1};
+		auto nq_raw = encode_tracking(nq_ts, frame_data_base);
+		std::vector<uint8_t> nq_comp(size_t(LZ4_compressBound(int(nq_raw.size()))));
+		int nq_csz = LZ4_compress_default((const char *)nq_raw.data(), (char *)nq_comp.data(),
+		                                  int(nq_raw.size()), int(nq_comp.size()));
+		check(nq_csz > 0, "LZ4 compress non-Quest tracking");
+		nq_comp.resize(size_t(nq_csz));
+		uint64_t nq_hash = XXH3_64bits(nq_raw.data(), nq_raw.size());
+		std::vector<uint8_t> nq_pkt(frame_data_prefix + nq_comp.size());
+		memcpy(nq_pkt.data(), &nq_csz, 4);
+		memcpy(nq_pkt.data() + 4, &nq_hash, 8);
+		memcpy(nq_pkt.data() + frame_data_prefix, nq_comp.data(), nq_comp.size());
+		check(d_ch.send(nq_pkt), "send non-Quest tracking frame");
+
+		std::string nq_json;
+		for (int i = 0; i < 6; ++i)
+		{
+			check(recv_ipc(ipc_fd, ptag, pbody), "recv non-Quest pose");
+			if (ptag == 0x10 and !pbody.empty() and pbody[0] == '{')
+			{
+				nq_json.assign(pbody.begin(), pbody.end());
+				break;
+			}
+		}
+		auto nq_xr = parse_json_array(nq_json, "\"xr\":[");
+		check(nq_xr.size() == 77, "non-Quest xr array has 77 elements");
+		check(std::abs(nq_xr[54] - 0.5) < 2e-5 and nq_xr[61] == 0.0 and nq_xr[64] == 1.0,
+		      "non-Quest headset applies Touch aim-to-grip conversion");
+	}
 	// Send OpenXR-style haptic ("amp"/"dur" ms) BEFORE video frame -> verify FrameMetadata.haptic[0]
 	{
 		std::string hjson = "{\"type\":\"haptic\",\"hand\":0,\"dur\":200.0,\"amp\":0.75,\"freq\":0.0}";
