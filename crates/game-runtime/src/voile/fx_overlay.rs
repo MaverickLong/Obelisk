@@ -73,14 +73,14 @@ struct OverlayStamp {
     proton_ge: bool,
 }
 
-/// Built-in pinned fallback for `v0.1.18-metalfx` so Obelisk FX can download
+/// Built-in pinned fallback for `v0.1.19-metalfx` so Obelisk FX can download
 /// and verify the runtime overlay directly from GitHub release assets even if
 /// GitHub's REST API is rate-limited.
 fn built_in() -> OverlayRelease {
     const BASE: &str =
-        "https://github.com/SpecialOperations/voile-lkd/releases/download/v0.1.18-metalfx";
+        "https://github.com/SpecialOperations/voile-lkd/releases/download/v0.1.19-metalfx";
     OverlayRelease {
-        tag: "v0.1.18-metalfx".into(),
+        tag: "v0.1.19-metalfx".into(),
         wsd: OverlayAsset {
             url: format!("{BASE}/wsd-arm64"),
             size: 340_416,
@@ -128,8 +128,8 @@ fn built_in() -> OverlayRelease {
         }),
         proton_ge: Some(OverlayAsset {
             url: format!("{BASE}/wine-proton-ge-x86_64.tar.gz"),
-            size: 143_015_090,
-            sha256: "f3c22aa258a0f2fa2fd7dc50d92bdfebe415d15f0f24e0a15c39a4bea5285ebc".into(),
+            size: 143_620_093,
+            sha256: "8f4bfb42c18315674d60a1c957255500d87ce26d282e63896a5e4a1fce5926d0".into(),
         }),
     }
 }
@@ -1450,7 +1450,7 @@ mod tests {
     fn built_in_release_has_valid_urls_and_checksums() {
         let rel = built_in();
         assert!(is_valid_release(&rel));
-        assert_eq!(rel.tag, "v0.1.18-metalfx");
+        assert_eq!(rel.tag, "v0.1.19-metalfx");
         assert!(rel.dxmt_native.is_some());
         assert!(rel.neptune_windows.is_some());
         assert!(rel.gst_rtsp_root.is_some());
