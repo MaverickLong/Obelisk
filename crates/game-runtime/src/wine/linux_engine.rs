@@ -299,7 +299,7 @@ static FACTS: Facts = Facts {
             "d3d12",
         ],
     },
-    programs: Programs::X86_64,
+    programs: Programs::Native,
 };
 
 static PROTON_EXP_FACTS: Facts = Facts {
@@ -308,7 +308,7 @@ static PROTON_EXP_FACTS: Facts = Facts {
     graphics: Graphics::Dxmt,
     launcher_grace: Some(LAUNCHER_GRACE),
     reserved: FACTS.reserved,
-    programs: Programs::X86_64,
+    programs: Programs::Native,
 };
 
 static PROTON_GE_FACTS: Facts = Facts {
@@ -317,7 +317,7 @@ static PROTON_GE_FACTS: Facts = Facts {
     graphics: Graphics::Dxmt,
     launcher_grace: Some(LAUNCHER_GRACE),
     reserved: FACTS.reserved,
-    programs: Programs::X86_64,
+    programs: Programs::Native,
 };
 
 fn variant_of(config: &Config) -> Variant {
@@ -593,6 +593,8 @@ impl Adapter for LinuxEngine {
                 fs::copy(&neptune, copy)?;
             }
         }
+        libraries::furnish_optional_direct3d(config)?;
+        libraries::furnish_wow64(config, variant.wine_subdir())?;
         libraries::furnish_color_space_converter(config)?;
         install_prerequisites(config, install, &storefront.prerequisites_to_run()?)?;
         if config.settings.vr_mode.is_enabled() {
@@ -901,10 +903,13 @@ fn guest_environment(config: &Config) -> Vec<(String, String)> {
         .locale
         .as_deref()
         .map(|locale| ("LC_ALL".to_owned(), format!("{locale}.UTF-8")));
+    let mut native_d3d = vec!["d3d11", "dxgi", "d3d12"];
+    native_d3d.extend(libraries::optional_direct3d_overrides(&config.runtime));
+    let native_d3d = native_d3d.join(",");
     let overrides = if mono(config).is_some() {
-        "mshtml=;winemenubuilder.exe=d;d3d11,dxgi,d3d12=n"
+        format!("mshtml=;winemenubuilder.exe=d;{native_d3d}=n")
     } else {
-        "mscoree,mshtml=;winemenubuilder.exe=d;d3d11,dxgi,d3d12=n"
+        format!("mscoree,mshtml=;winemenubuilder.exe=d;{native_d3d}=n")
     };
     let own = [
         ("HOME", HOME.into()),
@@ -915,7 +920,7 @@ fn guest_environment(config: &Config) -> Vec<(String, String)> {
         ("WINEPREFIX", format!("{HOME}/{PREFIX}")),
         ("WINEARCH", "win64".into()),
         ("WINEDEBUG", config.debug_channels()),
-        ("WINEDLLOVERRIDES", config.with_profile_overrides(overrides)),
+        ("WINEDLLOVERRIDES", config.with_profile_overrides(&overrides)),
         ("VTEST_SOCKET_NAME", "/run/obelisk/vtest.sock".into()),
         ("NPT_DEBUG", "force_vtest".into()),
     ];

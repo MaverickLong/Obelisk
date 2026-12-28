@@ -2391,7 +2391,7 @@ fn the_linux_engine_runs_only_x86_64_programs_that_are_not_dotnet_and_rosetta_s_
 
     assert!(Engine::Linux.runs(&native));
     assert!(!Engine::Linux.runs(&dotnet));
-    assert!(!Engine::Linux.runs(&x86));
+    assert!(Engine::Linux.runs(&x86));
     // The launch refuses what is no Windows program, on either engine.
     assert!(Engine::Linux.runs(&script));
     for path in [&native, &dotnet, &x86, &script] {

@@ -1891,3 +1891,95 @@ fn extra_logging_disabled_toggle_forwards_quiet_flags_and_filters_periodic_spam(
     assert!(!stderr.contains("GetCurrentThread not implemented"), "DXMT stub warning should be dropped: {stderr}");
     assert!(stderr.contains("Library foo.dll not found"), "real Wine errors must stay: {stderr}");
 }
+
+#[test]
+fn optional_d3d9_and_d3d10core_are_furnished_and_enabled_when_present() {
+    let (_directory, root) = installation();
+    let install = root.join("install");
+    fs::create_dir_all(&install).unwrap();
+    let executable = install.join("Game.exe");
+    fs::write(&executable, pe()).unwrap();
+    let config = linux_config(&root);
+    let launched = launch_target(&executable, &[]);
+
+    // Without d3d9.dll / d3d10core.dll in runtime/windows/, WINEDLLOVERRIDES stays d3d11,dxgi,d3d12=n
+    // and furnish_optional_direct3d is a clean no-op.
+    libraries::furnish_optional_direct3d(&config).unwrap();
+    let target_without =
+        wine::target::<Plain>(&config, &game(&install), &launched, HashMap::new(), None).unwrap();
+    let ov_without = options(&target_without, "--env")
+        .into_iter()
+        .find_map(|entry| entry.strip_prefix("WINEDLLOVERRIDES=").map(str::to_owned))
+        .unwrap();
+    assert_eq!(
+        ov_without,
+        "mscoree,mshtml=;winemenubuilder.exe=d;d3d11,dxgi,d3d12=n"
+    );
+
+    // Place valid x86_64 PE stubs for d3d9.dll and d3d10core.dll in runtime/windows/.
+    fs::create_dir_all(&config.prefix).unwrap();
+    let win_dir = config.runtime.join("windows");
+    fs::create_dir_all(&win_dir).unwrap();
+    fs::write(win_dir.join("d3d9.dll"), pe()).unwrap();
+    fs::write(win_dir.join("d3d10core.dll"), pe()).unwrap();
+
+    libraries::furnish_optional_direct3d(&config).unwrap();
+    let sys32 = config.prefix.join("drive_c/windows/system32");
+    assert!(sys32.join("d3d9.dll").is_file());
+    assert!(sys32.join("d3d10core.dll").is_file());
+
+    let target_with =
+        wine::target::<Plain>(&config, &game(&install), &launched, HashMap::new(), None).unwrap();
+    let ov_with = options(&target_with, "--env")
+        .into_iter()
+        .find_map(|entry| entry.strip_prefix("WINEDLLOVERRIDES=").map(str::to_owned))
+        .unwrap();
+    assert_eq!(
+        ov_with,
+        "mscoree,mshtml=;winemenubuilder.exe=d;d3d11,dxgi,d3d12,d3d9,d3d10core=n"
+    );
+}
+
+#[test]
+fn wow64_32bit_libraries_are_furnished_into_syswow64_when_present() {
+    let (_directory, root) = installation();
+    let config = linux_config(&root);
+    fs::create_dir_all(&config.prefix).unwrap();
+
+    let pe32 = crate::pe::tests::Fixture {
+        machine: crate::pe::tests::I386,
+        ..crate::pe::tests::Fixture::default()
+    }
+    .bytes();
+
+    // Missing windows/i386 is a clean no-op.
+    libraries::furnish_wow64(&config, "wine").unwrap();
+    let syswow64 = config.prefix.join("drive_c/windows/syswow64");
+    assert!(!syswow64.exists());
+
+    // Stage 32-bit Direct3D DLLs and 32-bit Wine bridge DLLs.
+    let win32 = config.runtime.join("windows/i386");
+    let wine32 = config.runtime.join("wine/lib/wine/i386-windows");
+    fs::create_dir_all(&win32).unwrap();
+    fs::create_dir_all(&wine32).unwrap();
+    for dll in ["d3d11.dll", "dxgi.dll", "d3d12.dll", "d3d9.dll", "d3d10core.dll"] {
+        fs::write(win32.join(dll), &pe32).unwrap();
+    }
+    for dll in ["nptunix.dll", "advapi32.dll", "cryptbase.dll"] {
+        fs::write(wine32.join(dll), &pe32).unwrap();
+    }
+
+    libraries::furnish_wow64(&config, "wine").unwrap();
+    for dll in [
+        "d3d11.dll",
+        "dxgi.dll",
+        "d3d12.dll",
+        "d3d9.dll",
+        "d3d10core.dll",
+        "nptunix.dll",
+        "advapi32.dll",
+        "cryptbase.dll",
+    ] {
+        assert!(syswow64.join(dll).is_file(), "missing syswow64/{dll}");
+    }
+}

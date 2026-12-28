@@ -1229,7 +1229,7 @@ fn apply_staged_inner(
         }
         let win_dst = staged.join("linux/windows");
         fs::create_dir_all(&win_dst)?;
-        copy_dir_files(unpack.path(), &win_dst);
+        run_cmd("/usr/bin/ditto", &[unpack.path(), &win_dst])?;
     }
     if let Some(tarball) = &files.gst_rtsp_root {
         let unpack = tempfile::Builder::new()
