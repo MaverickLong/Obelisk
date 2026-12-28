@@ -28,6 +28,8 @@
 #   --dxmt-msaa-discard on|off
 #                             whether dxmt-native skips storing resolved MSAA buffers back to RAM
 #   --quiet-logging on|off    suppress routine periodic frame/telemetry log writes while keeping errors
+#   --x87-reduced-precision on|off
+#                             run FEX x87 floating-point in hardware FP64 for 32-bit games (default off)
 #   --program NAME            the file name of the game's program, for DXMT's per-game options
 #   --bind GUEST=HOST[:ro]    a folder the guest also sees, at GUEST, whose parent exists in the root
 #   --env NAME=VALUE          a variable of the guest
@@ -39,7 +41,7 @@ set -u
 unset DYLD_INSERT_LIBRARIES
 runtime=$1 home=$2 install=$3 cwd=$4
 shift 4
-graphics=dxmt wine_dir= render_percent= metalfx_spatial=off metalfx_framegen=off metalfx_output_cap=${OBELISK_METALFX_OUTPUT_SCALE:-} voice_processing=off headless=off game_mode=on frame_rate= max_drawables= low_latency=off metal_hud= program= dxmt_config=${DXMT_CONFIG:-} dxmt_msaa_discard= quiet_logging=off wsd_immediate_present=${WSD_IMMEDIATE_PRESENT:-} binds= guest_env=()
+graphics=dxmt wine_dir= render_percent= metalfx_spatial=off metalfx_framegen=off metalfx_output_cap=${OBELISK_METALFX_OUTPUT_SCALE:-} voice_processing=off headless=off game_mode=on frame_rate= max_drawables= low_latency=off metal_hud= program= dxmt_config=${DXMT_CONFIG:-} dxmt_msaa_discard= quiet_logging=off x87_reduced_precision=off wsd_immediate_present=${WSD_IMMEDIATE_PRESENT:-} binds= guest_env=()
 case $(printf '%s' "${DXMT_MSAA_DISCARD_AFTER_RESOLVE:-}" | LC_ALL=C tr '[:upper:]' '[:lower:]' | LC_ALL=C tr -d '[:space:]') in
 1|on|true) dxmt_msaa_discard=1 ;;
 0|off|false) dxmt_msaa_discard=0 ;;
@@ -78,6 +80,12 @@ while [ $# -gt 0 ] && [ "$1" != "--" ]; do
     --quiet-logging)
         case $2 in
         on|off) quiet_logging=$2 ;;
+        *) exit 2 ;;
+        esac
+        ;;
+    --x87-reduced-precision)
+        case $2 in
+        on|off) x87_reduced_precision=$2 ;;
         *) exit 2 ;;
         esac
         ;;
@@ -369,7 +377,9 @@ export FEXDARWIN_BIND="/opt/wine=$wine_dir:ro;/home/user=$home;/opt/game=$instal
 # wineserver writes the registry only when it exits: wait for it inside the guest before the game ends. Started
 # with -p0, it stops Wine's own processes as soon as the game's last process ends, instead of 3 seconds later.
 # For native Linux executables and scripts, make executable and execute directly under fexdarwin-run.
-"$runtime/engine/fexdarwin-run" --cwd "$cwd" ${guest_env[@]+"${guest_env[@]}"} \
+fex_args=(--cwd "$cwd")
+[ "$x87_reduced_precision" = on ] && fex_args+=(--fex-config X87REDUCEDPRECISION=1)
+"$runtime/engine/fexdarwin-run" "${fex_args[@]}" ${guest_env[@]+"${guest_env[@]}"} \
     /bin/sh -c '
         prog="$1"
         is_windows=0

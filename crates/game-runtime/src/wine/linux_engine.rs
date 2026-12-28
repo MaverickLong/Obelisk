@@ -721,6 +721,13 @@ impl Adapter for LinuxEngine {
         if config.settings.extra_logging_disabled {
             arguments.extend(["--quiet-logging".to_owned(), "on".to_owned()]);
         }
+        // Legacy 32-bit Windows games rely heavily on x87 FPU math (Windows D3D9 lowers x87 precision to 24-bit
+        // anyway); hardware FP64 in FEX avoids 80-bit software emulation without changing 64-bit launches.
+        if crate::pe::Program::open(&program)
+            .is_some_and(|pe| pe.machine() == crate::pe::Machine::X86)
+        {
+            arguments.extend(["--x87-reduced-precision".to_owned(), "on".to_owned()]);
+        }
         // DXMT picks its fixes for a game by its program's name, which its
         // render server, outside the guest, cannot see.
         if let Some(name) = program.file_name() {

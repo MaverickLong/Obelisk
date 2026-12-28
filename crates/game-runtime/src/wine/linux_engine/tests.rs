@@ -1424,7 +1424,13 @@ exec /usr/bin/nc -lU "$2/wsd.sock"
         &vtest,
         r#"#!/bin/sh
 printf '%s:%s\n' "${MTL_HUD_ENABLED-unset}" "${MTL_HUD_OPACITY-unset}" > "$OBELISK_TEST_ROOT/vtest-hud.txt"
-exec /usr/bin/nc -lU "$4"
+while [ $# -gt 0 ]; do
+    if [ "$1" = --socket-path ]; then
+        exec /usr/bin/nc -lU "$2"
+    fi
+    shift
+done
+exit 2
 "#,
     )
     .unwrap();
@@ -2003,4 +2009,43 @@ fn wow64_32bit_libraries_are_furnished_into_syswow64_when_present() {
     ] {
         assert!(syswow64.join(dll).is_file(), "missing syswow64/{dll}");
     }
+}
+
+#[test]
+fn x87_reduced_precision_is_enabled_only_for_32_bit_games() {
+    let (_directory, root) = installation();
+    let install = root.join("install");
+    fs::create_dir_all(&install).unwrap();
+
+    let pe32 = crate::pe::tests::Fixture {
+        machine: crate::pe::tests::I386,
+        ..crate::pe::tests::Fixture::default()
+    }
+    .bytes();
+    let pe64 = pe();
+    let exe32 = install.join("Game32.exe");
+    let exe64 = install.join("Game64.exe");
+    fs::write(&exe32, &pe32).unwrap();
+    fs::write(&exe64, &pe64).unwrap();
+
+    let config = linux_config(&root);
+    let target32 = wine::target::<Plain>(
+        &config,
+        &game(&install),
+        &launch_target(&exe32, &[]),
+        HashMap::new(),
+        None,
+    )
+    .unwrap();
+    let target64 = wine::target::<Plain>(
+        &config,
+        &game(&install),
+        &launch_target(&exe64, &[]),
+        HashMap::new(),
+        None,
+    )
+    .unwrap();
+
+    assert_eq!(options(&target32, "--x87-reduced-precision"), ["on"]);
+    assert!(options(&target64, "--x87-reduced-precision").is_empty());
 }
