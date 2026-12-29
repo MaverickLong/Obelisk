@@ -593,6 +593,7 @@ pub(crate) fn prepare<S: Storefront>(
     config.adapter().ready(config, locations, install, storefront)?;
     if install.join("VRChat.exe").is_file() {
         bridge_vrchat_sdk_data(&config.prefix);
+        bridge_vrchat_pictures(&locations.home, &config.prefix);
     }
     Ok(())
 }
@@ -649,6 +650,115 @@ fn bridge_vrchat_sdk_dirs(mac_root: &Path, prefix_root: &Path) -> std::io::Resul
         }
         #[cfg(unix)]
         let _ = std::os::unix::fs::symlink(&prefix_dir, &mac_link);
+    }
+    Ok(())
+}
+
+/// Bridges macOS `~/Pictures/VRChat` to the active VRChat Wine prefix's
+/// `Pictures/VRChat` folder so in-game VRChat photos immediately appear in
+/// `~/Pictures/VRChat` on both Wine (macOS) and Voile's Linux Engine.
+///
+/// The real directory lives inside the Wine prefix (accessible inside the
+/// Linux Engine's virtualized rootfs) while `~/Pictures/VRChat` symlinks to it.
+/// Any pre-existing photos in a real `~/Pictures/VRChat` folder (or a previous
+/// engine prefix when switching engines) are merged non-destructively into the
+/// active prefix first.
+fn bridge_vrchat_pictures(home: &Path, prefix: &Path) {
+    let mac_link = home.join("Pictures/VRChat");
+    let prefix_dir = profile(prefix).join("Pictures/VRChat");
+    let _ = bridge_vrchat_pictures_dir(&mac_link, &prefix_dir);
+}
+
+fn bridge_vrchat_pictures_dir(mac_link: &Path, prefix_dir: &Path) -> std::io::Result<()> {
+    fs::create_dir_all(prefix_dir)?;
+    if let Some(parent) = mac_link.parent() {
+        fs::create_dir_all(parent)?;
+    }
+
+    match fs::symlink_metadata(mac_link) {
+        Ok(meta) if meta.file_type().is_symlink() => {
+            if let Ok(old_target) = fs::read_link(mac_link) {
+                if old_target == prefix_dir {
+                    return Ok(());
+                }
+                if old_target.is_dir() {
+                    let _ = copy_tree_missing(&old_target, prefix_dir);
+                }
+            }
+            fs::remove_file(mac_link)?;
+        }
+        Ok(meta) if meta.is_dir() => {
+            // Only replace the real directory if every existing photo copies cleanly.
+            copy_tree_missing(mac_link, prefix_dir)?;
+            fs::remove_dir_all(mac_link)?;
+        }
+        Ok(_) => {
+            // Never overwrite an unexpected regular file at `~/Pictures/VRChat`.
+            return Ok(());
+        }
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+        Err(error) => return Err(error),
+    }
+
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(prefix_dir, mac_link)?;
+    Ok(())
+}
+
+/// If `~/Pictures/VRChat` is a symlink pointing inside `prefix`, materializes
+/// those photos back into a real `~/Pictures/VRChat` directory before `prefix`
+/// is deleted (e.g. when uninstalling VRChat) so user photos are never lost.
+fn preserve_vrchat_pictures_before_removal(home: &Path, prefix: &Path) {
+    let mac_link = home.join("Pictures/VRChat");
+    let Ok(meta) = fs::symlink_metadata(&mac_link) else {
+        return;
+    };
+    if !meta.file_type().is_symlink() {
+        return;
+    }
+    let Ok(target) = fs::read_link(&mac_link) else {
+        return;
+    };
+    let points_into_prefix = target.starts_with(prefix)
+        || match (fs::canonicalize(&target), fs::canonicalize(prefix)) {
+            (Ok(canon_target), Ok(canon_prefix)) => canon_target.starts_with(&canon_prefix),
+            _ => false,
+        };
+    if !points_into_prefix || !target.is_dir() {
+        return;
+    }
+    let Some(parent) = mac_link.parent() else {
+        return;
+    };
+    let staging = parent.join(format!(".VRChat-preserve-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&staging);
+    let moved = fs::rename(&target, &staging)
+        .or_else(|_| copy_tree_missing(&target, &staging))
+        .is_ok();
+    if moved && fs::remove_file(&mac_link).is_ok() {
+        let _ = fs::rename(&staging, &mac_link);
+    } else {
+        let _ = fs::remove_dir_all(&staging);
+    }
+}
+
+/// Recursively copies regular files from `src` into `dst` without overwriting
+/// existing files or following symlinks.
+fn copy_tree_missing(src: &Path, dst: &Path) -> std::io::Result<()> {
+    fs::create_dir_all(dst)?;
+    let mut stack = vec![(src.to_path_buf(), dst.to_path_buf())];
+    while let Some((src_dir, dst_dir)) = stack.pop() {
+        for entry in fs::read_dir(&src_dir)? {
+            let entry = entry?;
+            let file_type = entry.file_type()?;
+            let child_dst = dst_dir.join(entry.file_name());
+            if file_type.is_dir() {
+                fs::create_dir_all(&child_dst)?;
+                stack.push((entry.path(), child_dst));
+            } else if file_type.is_file() && !child_dst.exists() {
+                fs::copy(entry.path(), &child_dst)?;
+            }
+        }
     }
     Ok(())
 }
@@ -1102,6 +1212,7 @@ fn remove_prefixes(
             .prefix(rosetta)
             .map_err(|_| RemovalFailure::Unsafe(rosetta.to_owned()))?;
         let _ = backups::backup_prefix_saves(&locations.library, &prefix);
+        preserve_vrchat_pictures_before_removal(&locations.home, &prefix);
         adapter.remove(locations, &prefix)?;
     }
     crate::launch_settings::remove(&locations.library, install)?;

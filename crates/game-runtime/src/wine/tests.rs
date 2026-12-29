@@ -2474,6 +2474,74 @@ fn vrchat_sdk_bridge_symlinks_macos_dirs_into_prefix_and_migrates_existing_files
 }
 
 #[test]
+fn vrchat_pictures_bridge_migrates_switches_engines_and_preserves_on_uninstall() {
+    let (_directory, root) = installation();
+    let home = root.join("home");
+    let linux_prefix = root.join("prefix-linux");
+    let proton_prefix = root.join("prefix-proton");
+    let mac_pictures = home.join("Pictures/VRChat");
+
+    // Pre-existing nested VRChat photo in a real ~/Pictures/VRChat folder.
+    fs::create_dir_all(mac_pictures.join("2026-11")).unwrap();
+    fs::write(mac_pictures.join("2026-11/photo1.png"), b"png-1").unwrap();
+
+    // First launch on Wine (Linux) migrates existing photos and symlinks ~/Pictures/VRChat.
+    bridge_vrchat_pictures(&home, &linux_prefix);
+    let linux_pictures = profile(&linux_prefix).join("Pictures/VRChat");
+    assert!(
+        fs::symlink_metadata(&mac_pictures)
+            .unwrap()
+            .file_type()
+            .is_symlink()
+    );
+    assert_eq!(fs::read_link(&mac_pictures).unwrap(), linux_pictures);
+    assert_eq!(
+        fs::read(mac_pictures.join("2026-11/photo1.png")).unwrap(),
+        b"png-1"
+    );
+
+    // VRChat takes another photo inside the Wine (Linux) prefix.
+    fs::create_dir_all(linux_pictures.join("2026-12")).unwrap();
+    fs::write(linux_pictures.join("2026-12/photo2.png"), b"png-2").unwrap();
+
+    // Switching engines to Proton merges existing photos and repoints the symlink.
+    bridge_vrchat_pictures(&home, &proton_prefix);
+    let proton_pictures = profile(&proton_prefix).join("Pictures/VRChat");
+    assert_eq!(fs::read_link(&mac_pictures).unwrap(), proton_pictures);
+    assert_eq!(
+        fs::read(mac_pictures.join("2026-11/photo1.png")).unwrap(),
+        b"png-1"
+    );
+    assert_eq!(
+        fs::read(mac_pictures.join("2026-12/photo2.png")).unwrap(),
+        b"png-2"
+    );
+
+    // Removing the unrelated Linux prefix does not disturb the Proton symlink.
+    preserve_vrchat_pictures_before_removal(&home, &linux_prefix);
+    assert!(
+        fs::symlink_metadata(&mac_pictures)
+            .unwrap()
+            .file_type()
+            .is_symlink()
+    );
+
+    // Removing the active Proton prefix materializes photos back into a real folder.
+    preserve_vrchat_pictures_before_removal(&home, &proton_prefix);
+    fs::remove_dir_all(&proton_prefix).unwrap();
+    let meta = fs::symlink_metadata(&mac_pictures).unwrap();
+    assert!(meta.is_dir() && !meta.file_type().is_symlink());
+    assert_eq!(
+        fs::read(mac_pictures.join("2026-11/photo1.png")).unwrap(),
+        b"png-1"
+    );
+    assert_eq!(
+        fs::read(mac_pictures.join("2026-12/photo2.png")).unwrap(),
+        b"png-2"
+    );
+}
+
+#[test]
 fn vrchat_sdk_world_build_and_test_rewrites_macos_file_url_and_stages_bundle() {
     let (_directory, root) = installation();
     let prefix = root.join("prefix");
