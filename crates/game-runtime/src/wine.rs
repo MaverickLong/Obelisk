@@ -587,6 +587,9 @@ pub(crate) fn prepare<S: Storefront>(
     storefront: &S,
 ) -> Result<(), Error> {
     program(install, target, S::SEALED)?;
+    if !S::SEALED {
+        crate::files::clean_apple_double_on_external_volume(install, &locations.library);
+    }
     config.adapter().ready(config, locations, install, storefront)?;
     if install.join("VRChat.exe").is_file() {
         bridge_vrchat_sdk_data(&config.prefix);

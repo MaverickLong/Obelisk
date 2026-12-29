@@ -438,6 +438,7 @@ pub fn launch_custom(
         }
 
         // Native Linux ELF / script executable
+        crate::files::clean_apple_double_on_external_volume(&install_dir, &locations.library);
         fs::create_dir_all(&config.prefix)?;
         let home_dir = config.prefix.join("home");
         fs::create_dir_all(&home_dir)?;
@@ -614,6 +615,7 @@ pub fn launch_custom(
     }
     wine::registry::disable_crash_dialog(&config.prefix);
     wine::macos::cleanup_volume_drive_links(&config.prefix, working_dir);
+    crate::files::clean_apple_double_on_external_volume(working_dir, &locations.library);
 
     // Set up log file in <library>/Logs/Custom/<game_stem>.log
     let logs_dir = locations.library.join("Logs/Custom");

@@ -127,6 +127,86 @@ fn same_contents(destination: &Path, source: &Path) -> io::Result<bool> {
     }
 }
 
+/// AppleDouble header magic (`0x00051607`, RFC 1740) written by macOS to
+/// `._*` sidecar files on non-APFS volumes such as ExFAT, FAT32, NTFS, and SMB.
+const APPLE_DOUBLE_MAGIC: [u8; 4] = [0x00, 0x05, 0x16, 0x07];
+
+/// Removes macOS AppleDouble (`._*`) metadata sidecar files inside `install`
+/// when it lives on a different volume from `reference` (typically an external
+/// ExFAT/FAT32 drive). Windows games—especially Unity titles scanning asset
+/// folders like `StreamingAssets/*.assetbundle`—can otherwise pick up the 4 KB
+/// sidecars as real game assets and fail to load.
+///
+/// On internal APFS volumes matching `reference`, this returns immediately
+/// without walking `install`. Best-effort: I/O errors are ignored so cleanup
+/// never blocks a game launch.
+pub(crate) fn clean_apple_double_on_external_volume(install: &Path, reference: &Path) -> usize {
+    let canonical = fs::canonicalize(install).unwrap_or_else(|_| install.to_path_buf());
+    if !is_external_volume_subdir(&canonical, reference) {
+        return 0;
+    }
+    remove_apple_double_files(&canonical)
+}
+
+fn is_external_volume_subdir(canonical: &Path, reference: &Path) -> bool {
+    // Never scan the filesystem root, `/Volumes`, or a bare mount root `/Volumes/<vol>`.
+    if canonical == Path::new("/")
+        || canonical == Path::new("/Volumes")
+        || canonical.parent() == Some(Path::new("/Volumes"))
+    {
+        return false;
+    }
+    if canonical.starts_with("/Volumes/") {
+        return true;
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        if let (Ok(install_meta), Ok(ref_meta)) =
+            (fs::metadata(canonical), fs::metadata(reference))
+        {
+            return install_meta.dev() != ref_meta.dev();
+        }
+    }
+    false
+}
+
+/// Iteratively removes regular `._*` files under `root` whose first 4 bytes
+/// match [`APPLE_DOUBLE_MAGIC`]. Symbolic links are never followed or removed.
+fn remove_apple_double_files(root: &Path) -> usize {
+    let mut removed = 0;
+    let mut stack = vec![root.to_path_buf()];
+    while let Some(dir) = stack.pop() {
+        let Ok(entries) = fs::read_dir(&dir) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let Ok(file_type) = entry.file_type() else {
+                continue;
+            };
+            if file_type.is_dir() {
+                stack.push(entry.path());
+            } else if file_type.is_file()
+                && entry.file_name().as_encoded_bytes().starts_with(b"._")
+            {
+                let path = entry.path();
+                if is_apple_double_file(&path) && fs::remove_file(&path).is_ok() {
+                    removed += 1;
+                }
+            }
+        }
+    }
+    removed
+}
+
+fn is_apple_double_file(path: &Path) -> bool {
+    let Ok(mut file) = fs::File::open(path) else {
+        return false;
+    };
+    let mut header = [0_u8; 4];
+    file.read_exact(&mut header).is_ok() && header == APPLE_DOUBLE_MAGIC
+}
+
 #[test]
 fn libraries_compare_by_their_bytes_across_blocks() {
     let directory = tempfile::tempdir().unwrap();
@@ -168,5 +248,86 @@ fn an_identical_symlink_is_replaced_without_touching_its_target() -> io::Result<
     assert!(!destination.is_symlink());
     assert_eq!(fs::read(destination)?, b"library");
     assert_eq!(fs::read(source)?, b"library");
+    Ok(())
+}
+
+#[test]
+fn remove_apple_double_files_strips_nested_sidecars_only() -> io::Result<()> {
+    let workspace = tempfile::tempdir()?;
+    let game = workspace.path().join("game");
+    let assets = game.join("Data/StreamingAssets/maps");
+    let outside = workspace.path().join("outside");
+    fs::create_dir_all(&assets)?;
+    fs::create_dir_all(&outside)?;
+
+    let mut apple_double = vec![0x00, 0x05, 0x16, 0x07, 0x00, 0x02, 0x00, 0x00];
+    apple_double.extend_from_slice(b"Mac OS X        ");
+
+    // Genuine AppleDouble sidecars (file + directory sidecar) should be removed.
+    let sidecar_bundle = assets.join("._level01.assetbundle");
+    let sidecar_dir = game.join("Data/StreamingAssets/._maps");
+    fs::write(&sidecar_bundle, &apple_double)?;
+    fs::write(&sidecar_dir, &apple_double)?;
+
+    // Real asset bundle and non-AppleDouble `._*` files must stay intact.
+    let real_bundle = assets.join("level01.assetbundle");
+    let custom_dot_underscore = assets.join("._custom_game_data.bin");
+    let tiny_dot_underscore = assets.join("._tiny");
+    fs::write(&real_bundle, b"UnityFS\0real-asset-data")?;
+    fs::write(&custom_dot_underscore, b"NOT_APPLE_DOUBLE")?;
+    fs::write(&tiny_dot_underscore, b"\x00\x05")?;
+
+    // Symlinks (file and directory) must never be followed or removed.
+    let external_sidecar = outside.join("._external.assetbundle");
+    fs::write(&external_sidecar, &apple_double)?;
+    let linked_sidecar = assets.join("._linked.assetbundle");
+    let linked_dir = game.join("linked_dir");
+    std::os::unix::fs::symlink(&external_sidecar, &linked_sidecar)?;
+    std::os::unix::fs::symlink(&outside, &linked_dir)?;
+
+    let removed = remove_apple_double_files(&game);
+    assert_eq!(removed, 2);
+    assert!(!sidecar_bundle.exists());
+    assert!(!sidecar_dir.exists());
+    assert!(real_bundle.is_file());
+    assert!(custom_dot_underscore.is_file());
+    assert!(tiny_dot_underscore.is_file());
+    assert!(linked_sidecar.is_symlink());
+    assert!(external_sidecar.is_file());
+    Ok(())
+}
+
+#[test]
+fn clean_apple_double_on_external_volume_skips_same_volume() -> io::Result<()> {
+    let root = tempfile::tempdir()?;
+    let library = root.path().join("library");
+    let install = root.path().join("game");
+    fs::create_dir_all(&library)?;
+    fs::create_dir_all(&install)?;
+
+    let sidecar = install.join("._asset.bundle");
+    fs::write(&sidecar, [0x00, 0x05, 0x16, 0x07, 0x00, 0x02, 0x00, 0x00])?;
+
+    assert_eq!(clean_apple_double_on_external_volume(&install, &library), 0);
+    assert!(sidecar.is_file());
+    Ok(())
+}
+
+#[test]
+fn is_external_volume_subdir_guards_roots_and_matches_external_games() -> io::Result<()> {
+    let reference = tempfile::tempdir()?;
+    assert!(!is_external_volume_subdir(Path::new("/"), reference.path()));
+    assert!(!is_external_volume_subdir(
+        Path::new("/Volumes"),
+        reference.path()
+    ));
+    assert!(!is_external_volume_subdir(
+        Path::new("/Volumes/ExternalSSD"),
+        reference.path()
+    ));
+    assert!(is_external_volume_subdir(
+        Path::new("/Volumes/ExternalSSD/Obelisk Games/Game"),
+        reference.path()
+    ));
     Ok(())
 }
