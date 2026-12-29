@@ -336,15 +336,15 @@ struct GameVRminUpdatePill: View {
     private func titleText(release: VRminReleaseInfo) -> String {
         switch vr.vrminUpdatePhase {
         case .downloading(let progress):
-            return "VRmin \(Int((progress * 100).rounded()))%"
+            return "Obelisk VR \(Int((progress * 100).rounded()))%"
         case .installing:
             return L10n.string("ui.vr.companion.installing")
         case .awaitingHeadsetConfirm:
             return "Confirm in Headset"
         case .succeeded:
-            return "VRmin Updated"
+            return "Obelisk VR Updated"
         default:
-            return "VRmin \(release.versionName)"
+            return "Obelisk VR \(release.versionName)"
         }
     }
 

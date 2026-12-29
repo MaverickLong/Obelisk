@@ -72,7 +72,7 @@ struct SidebarView: View {
         let showBadge = (tab == .vr && hasVRminUpdate) || (tab == .settings && hasAppUpdate)
         let updateHint: String = {
             if tab == .vr, hasVRminUpdate, let ver = model.vr.latestVRminRelease?.versionName {
-                return "\(title) — VRmin \(ver) update available"
+                return "\(title) — Obelisk VR \(ver) update available"
             }
             if tab == .settings, hasAppUpdate {
                 if let ver = model.updates.availableUpdateVersion {

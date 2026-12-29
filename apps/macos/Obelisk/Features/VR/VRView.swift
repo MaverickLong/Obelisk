@@ -468,7 +468,7 @@ struct VRView: View {
             return L10n.string("ui.vr.status.connected_detail", vr.eye, vr.fps, vr.mbps)
         }
         if vr.isRunning {
-            var transports = ["Quest (VRmin)"]
+            var transports = ["Quest (Obelisk VR)"]
             if vr.alvrEnabled { transports.append("Apple Vision Pro (ALVR v20.14.x)") }
             if vr.vdEnabled { transports.append("Virtual Desktop") }
             if transports.count > 1 {
@@ -934,7 +934,7 @@ struct VRView: View {
 
                 ObeliskCardDivider()
 
-                ObeliskRow(title: "Headset Microphone (VRmin Mic)") {
+                ObeliskRow(title: "Headset Microphone (Obelisk VR Mic)") {
                     SymbolTile(
                         name: vr.useQuestMic ? "mic.fill" : "mic.slash.fill",
                         colors: !vr.useQuestMic ? TileColors.graphite : (vr.micDriverInstalled ? TileColors.green : TileColors.gold)
@@ -976,13 +976,13 @@ struct VRView: View {
 
     private var questMicDetailText: String {
         if vr.isInstallingMicDriver {
-            return "Installing VRmin Mic CoreAudio driver…"
+            return "Installing Obelisk VR Mic CoreAudio driver…"
         }
         if let err = vr.micDriverError, !err.isEmpty {
             return err
         }
         if !vr.micDriverInstalled {
-            return "Install the VRmin Mic audio driver to route your Quest headset microphone into VR games."
+            return "Install the Obelisk VR Mic audio driver to route your Quest headset microphone into VR games."
         }
         if vr.useQuestMic {
             return "Automatically routes your Quest headset microphone into VR games while streaming (restores your Mac mic when done)."
@@ -1484,9 +1484,9 @@ struct VRView: View {
                     } else if let err = vr.recordingError, !err.isEmpty {
                         Text(err).foregroundStyle(.orange)
                     } else if !vr.lastRecordingPath.isEmpty {
-                        Text("Last saved: \(URL(fileURLWithPath: vr.lastRecordingPath).lastPathComponent). Also controllable from the in-game VRmin menu.")
+                        Text("Last saved: \(URL(fileURLWithPath: vr.lastRecordingPath).lastPathComponent). Also controllable from the in-game Obelisk VR menu.")
                     } else {
-                        Text("Records clean gameplay directly to an MP4 on your Mac with hardware encoding. Start or stop from here or from the in-game VRmin menu.")
+                        Text("Records clean gameplay directly to an MP4 on your Mac with hardware encoding. Start or stop from here or from the in-game Obelisk VR menu.")
                     }
                 } accessory: {
                     HStack(spacing: 8) {
@@ -1559,7 +1559,7 @@ struct VRView: View {
                 ObeliskRow(title: "Resolution") {
                     SymbolTile(name: "rectangle.expand.vertical", colors: TileColors.violet)
                 } detail: {
-                    Text("Output video resolution. Synced live with the in-game VRmin recording menu.")
+                    Text("Output video resolution. Synced live with the in-game Obelisk VR recording menu.")
                 } accessory: {
                     GlassMenuPicker(
                         title: "Resolution",
@@ -1827,7 +1827,7 @@ struct VRView: View {
                         colors: vr.autoFixUsbNcm ? TileColors.blue : TileColors.graphite
                     )
                 } detail: {
-                    Text("Automatically switches a USB-connected Quest out of File Transfer (MTP) mode into USB-C Ethernet (CDC-NCM) via ADB so VRmin streams over the cable instead of falling back to Wi-Fi.")
+                    Text("Automatically switches a USB-connected Quest out of File Transfer (MTP) mode into USB-C Ethernet (CDC-NCM) via ADB so Obelisk VR streams over the cable instead of falling back to Wi-Fi.")
                 } accessory: {
                     Toggle("Auto-Fix USB-C Connection",
                            isOn: Binding(get: { vr.autoFixUsbNcm }, set: { vr.autoFixUsbNcm = $0 }))
@@ -2238,7 +2238,7 @@ private struct VRminInstallWizardSheet: View {
                     number: 4,
                     done: step4Done,
                     active: step3Done && !step4Done,
-                    title: "Install Quest Headset Microphone (VRmin Mic)",
+                    title: "Install Quest Headset Microphone (Obelisk VR Mic)",
                     detail: step4Detail
                 ) {
                     if !step4Done {
@@ -2416,15 +2416,15 @@ private struct VRminInstallWizardSheet: View {
 
     private var step4Detail: String {
         if step4Done {
-            return "VRmin Mic is installed — your Quest headset microphone will be used automatically in VR games."
+            return "Obelisk VR Mic is installed — your Quest headset microphone will be used automatically in VR games."
         }
         if vr.isInstallingMicDriver {
-            return "Installing VRmin Mic CoreAudio driver and reloading macOS audio…"
+            return "Installing Obelisk VR Mic CoreAudio driver and reloading macOS audio…"
         }
         if let err = vr.micDriverError, !err.isEmpty {
             return err
         }
-        return "Installs the virtual VRmin Mic driver so VRChat and other VR games use your Quest microphone instead of your Mac's mic."
+        return "Installs the virtual Obelisk VR Mic driver so VRChat and other VR games use your Quest microphone instead of your Mac's mic."
     }
 }
 

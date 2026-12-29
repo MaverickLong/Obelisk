@@ -5929,7 +5929,7 @@ final class Vigia: NSObject, NSWindowDelegate {
         case "sintracking": t = tr("El visor perdió el seguimiento (no sabe dónde está): asegurate de que vea la habitación con luz; si sigue, levantalo, mové un poco la cabeza con él y volvé a apoyarlo", "The headset lost tracking: make sure it sees a lit room; if it continues, pick it up, move it around a bit and set it down again")
         case "dormidoizq": t = tr("El control izquierdo parece dormido: apretá cualquier botón para despertarlo", "The left controller seems asleep: press any button to wake it")
         case "dormidoder": t = tr("El control derecho parece dormido: apretá cualquier botón para despertarlo", "The right controller seems asleep: press any button to wake it")
-        case "esperando": t = tr("Modo Centinela listo. Abrí un juego desde VRmin Host (Jugar): se va a ver acá", "Sentinel Mode ready. Open a game from VRmin Host (Play): it will show here")
+        case "esperando": t = tr("Modo Centinela listo. Abrí un juego desde Obelisk FX (Jugar): se va a ver acá", "Sentinel Mode ready. Open a game from Obelisk FX (Play): it will show here")
         case "recentrado": t = tr("Centrado: adelante en el juego es hacia el visor", "Centered: forward in the game is toward the headset")
         default: t = code
         }
@@ -5948,7 +5948,7 @@ final class Vigia: NSObject, NSWindowDelegate {
         // Ventana normal (se mueve a otro monitor, se agranda o se pone a pantalla completa con el botón verde)
         let size = NSSize(width: min(1440, scr.visibleFrame.width * 0.85), height: min(1440, scr.visibleFrame.width * 0.85) / 1.54)
         let w = VigiaWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
-        w.title = tr("VRmin · Modo Centinela", "VRmin · Sentinel Mode")
+        w.title = tr("Obelisk VR · Modo Centinela", "Obelisk VR · Sentinel Mode")
         w.backgroundColor = .black
         w.isReleasedWhenClosed = false
         w.collectionBehavior = [.fullScreenPrimary]
@@ -6064,7 +6064,7 @@ final class Vigia: NSObject, NSWindowDelegate {
                 list.addArrangedSubview(t)
                 if !ready && launching.isEmpty {
                     // sin el visor mandando su posición, el juego abriría como si no hubiera visor (negro o sin VR)
-                    let h = NSTextField(wrappingLabelWithString: tr("Los juegos se pueden abrir cuando el visor esté listo. Si tarda, tocá «Empezar» en VRmin Host otra vez o apretá una vez el botón de encendido del visor.", "Games can be opened once the headset is ready. If it takes long, click “Start” in VRmin Host again or press the headset's power button once."))
+                    let h = NSTextField(wrappingLabelWithString: tr("Los juegos se pueden abrir cuando el visor esté listo. Si tarda, tocá «Empezar» en Obelisk FX otra vez o apretá una vez el botón de encendido del visor.", "Games can be opened once the headset is ready. If it takes long, click “Start” in Obelisk FX again or press the headset's power button once."))
                     h.textColor = .lightGray; h.alignment = .center; h.preferredMaxLayoutWidth = 520
                     list.addArrangedSubview(h)
                 }
@@ -7278,7 +7278,7 @@ final class Lobby {
     private var slowNetDispAt: UInt64 = 0
     private var cachedLinkLocal: [String] = []
     private var cachedMainDisplay: [String: Any] = [:]
-    private let micDriverWatcher = VnodeWatcher(path: "/Library/Audio/Plug-Ins/HAL/VRminMic.driver")
+    private let micDriverWatcher = VnodeWatcher(path: "/Library/Audio/Plug-Ins/HAL")
     private var cachedMicDriverInstalled = false
     private let hudToggleCache = WatchedFileCache<(val: Any, rev: Int)>(
         path: "hud-toggle.txt", initial: (NSNull(), 0)
@@ -7479,7 +7479,8 @@ final class Lobby {
         let remoteTuningRev = cachedRemoteTuningRev
         let remoteMic = MicOut.isEnabled
         if micDriverWatcher.takeDirty() {
-            cachedMicDriverInstalled = FileManager.default.fileExists(atPath: "/Library/Audio/Plug-Ins/HAL/VRminMic.driver")
+            cachedMicDriverInstalled = FileManager.default.fileExists(atPath: "/Library/Audio/Plug-Ins/HAL/ObeliskVRMic.driver")
+                || FileManager.default.fileExists(atPath: "/Library/Audio/Plug-Ins/HAL/VRminMic.driver")
         }
         let micDriverInstalled = cachedMicDriverInstalled
         let updEntry = updateRequestCache.get()
@@ -10464,7 +10465,8 @@ final class MicOut {
             let gen = sessionGen
             lock.unlock()
 
-            let legacyPresent = Self.findDeviceID(uid: "VRminMic_2_UID") != nil
+            let legacyPresent = Self.findDeviceID(uid: "ObeliskVRMic_2_UID") != nil
+                || Self.findDeviceID(uid: "VRminMic_2_UID") != nil
             lock.lock()
             guard routedActive && !shutDown && sessionGen == gen else {
                 lock.unlock()
@@ -10475,7 +10477,7 @@ final class MicOut {
             setShmActiveLocked(true)
             lock.unlock()
 
-            guard let vrMicID = Self.findDeviceID(uid: "VRminMic_UID") else { return }
+            guard let vrMicID = Self.findDeviceID(uid: "ObeliskVRMic_UID") ?? Self.findDeviceID(uid: "VRminMic_UID") else { return }
             let cur = Self.currentDefaultInput()
             if cur != vrMicID {
                 lock.lock()
@@ -10492,7 +10494,7 @@ final class MicOut {
                     if shouldUndo, let cur {
                         _ = Self.setDefaultInput(cur)
                     } else {
-                        print("[mic] Switched macOS input to VRmin Mic (Quest headset microphone)")
+                        print("[mic] Switched macOS input to Obelisk VR Mic (Quest headset microphone)")
                     }
                 }
             }
@@ -10643,10 +10645,14 @@ final class MicOut {
         var queue: AudioQueueRef?
         var st = AudioQueueNewOutputWithDispatchQueue(&queue, &fmt, 0, aq) { [weak self] q, b in self?.fill(q, b) }
         guard st == noErr, let queue else { print("[mic] No se pudo abrir la salida del micrófono (\(st))"); lock.lock(); failed = true; started = false; lock.unlock(); return }
-        var uid = "VRminMic_2_UID" as CFString
+        var uid = "ObeliskVRMic_2_UID" as CFString
         st = AudioQueueSetProperty(queue, kAudioQueueProperty_CurrentDevice, &uid, UInt32(MemoryLayout<CFString>.size))
         if st != noErr {
-            print("[mic] VRmin Mic driver not installed (\(st)): install it in Obelisk FX › VR › Headset Microphone")
+            var legacyUid = "VRminMic_2_UID" as CFString
+            st = AudioQueueSetProperty(queue, kAudioQueueProperty_CurrentDevice, &legacyUid, UInt32(MemoryLayout<CFString>.size))
+        }
+        if st != noErr {
+            print("[mic] Obelisk VR Mic driver not installed (\(st)): install it in Obelisk FX › VR › Headset Microphone")
             AudioQueueDispose(queue, true); lock.lock(); failed = true; started = false; lock.unlock(); return
         }
         for _ in 0..<3 {
@@ -10656,7 +10662,7 @@ final class MicOut {
         st = AudioQueueStart(queue, nil)
         if st != noErr { print("[mic] No arrancó la salida del micrófono (\(st))"); AudioQueueDispose(queue, true); lock.lock(); failed = true; started = false; lock.unlock(); return }
         lock.lock(); q = queue; lock.unlock()
-        print("[mic] Micrófono del visor → VRmin Mic")
+        print("[mic] Micrófono del visor → Obelisk VR Mic")
     }
     private func fill(_ queue: AudioQueueRef, _ b: AudioQueueBufferRef) {
         let frames = Int(b.pointee.mAudioDataBytesCapacity) / 2
@@ -15378,7 +15384,7 @@ timer.resume()
 
 // VRmin es de tiempo real: que macOS no agrupe sus temporizadores ni lo trate como trabajo de fondo
 let tiempoReal = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .latencyCritical, .idleSystemSleepDisabled],
-                                                       reason: "VRmin: video en vivo para el visor")
+                                                       reason: "Obelisk VR: live VR headset stream")
 if env["OBELISK_VR_HOST"] != "1" || env["RENDER_PORT"] != nil {
     Thread.detachNewThread {
         Thread.current.qualityOfService = .userInteractive

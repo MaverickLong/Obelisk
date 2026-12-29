@@ -55159,49 +55159,49 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Startet Valves SteamVR mit dem integrierten VRmin-Treiber für Dashboard und Controller-Profile."
+            "value": "Startet Valves SteamVR mit dem integrierten Obelisk VR-Treiber für Dashboard und Controller-Profile."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Launches Valve’s SteamVR with the bundled VRmin driver for full dashboard and controller bindings."
+            "value": "Launches Valve’s SteamVR with the bundled Obelisk VR driver for full dashboard and controller bindings."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inicia el SteamVR real de Valve con el controlador VRmin para menú y perfiles de controles."
+            "value": "Inicia el SteamVR real de Valve con el controlador Obelisk VR para menú y perfiles de controles."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lance le SteamVR de Valve avec le pilote VRmin intégré pour le tableau de bord et les profils."
+            "value": "Lance le SteamVR de Valve avec le pilote Obelisk VR intégré pour le tableau de bord et les profils."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Avvia il vero SteamVR di Valve con il driver VRmin integrato per dashboard e profili controller."
+            "value": "Avvia il vero SteamVR di Valve con il driver Obelisk VR integrato per dashboard e profili controller."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "内蔵VRminドライバでValveのSteamVRを起動し、ダッシュボードとコントローラー設定を利用します。"
+            "value": "内蔵Obelisk VRドライバでValveのSteamVRを起動し、ダッシュボードとコントローラー設定を利用します。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inicia o SteamVR oficial da Valve com o driver VRmin integrado para painel e perfis de controle."
+            "value": "Inicia o SteamVR oficial da Valve com o driver Obelisk VR integrado para painel e perfis de controle."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "使用内置 VRmin 驱动启动 Valve 官方 SteamVR，支持完整面板与控制器映射。"
+            "value": "使用内置 Obelisk VR 驱动启动 Valve 官方 SteamVR，支持完整面板与控制器映射。"
           }
         }
       }
@@ -61022,49 +61022,49 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRmin automatisch aktualisieren"
+            "value": "Obelisk VR automatisch aktualisieren"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Update VRmin automatically"
+            "value": "Update Obelisk VR automatically"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Actualizar VRmin automáticamente"
+            "value": "Actualizar Obelisk VR automáticamente"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mettre à jour VRmin automatiquement"
+            "value": "Mettre à jour Obelisk VR automatiquement"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aggiorna VRmin automaticamente"
+            "value": "Aggiorna Obelisk VR automaticamente"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRminを自動アップデート"
+            "value": "Obelisk VRを自動アップデート"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atualizar o VRmin automaticamente"
+            "value": "Atualizar o Obelisk VR automaticamente"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "自动更新 VRmin"
+            "value": "自动更新 Obelisk VR"
           }
         }
       }
@@ -61075,49 +61075,49 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aktualisiert die VRmin-Quest-App automatisch über USB oder WLAN, sobald das Headset verbunden ist und kein VR-Spiel läuft."
+            "value": "Aktualisiert die Obelisk VR-Quest-App automatisch über USB oder WLAN, sobald das Headset verbunden ist und kein VR-Spiel läuft."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Automatically updates the VRmin Quest companion app over USB or Wi-Fi when your headset connects and no VR game is running."
+            "value": "Automatically updates the Obelisk VR Quest companion app over USB or Wi-Fi when your headset connects and no VR game is running."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Actualiza automáticamente la app VRmin en tu Quest por USB o Wi-Fi cuando se conecta y no hay ningún juego VR activo."
+            "value": "Actualiza automáticamente la app Obelisk VR en tu Quest por USB o Wi-Fi cuando se conecta y no hay ningún juego VR activo."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Met automatiquement à jour l’app Quest VRmin par USB ou Wi-Fi lorsque le casque est connecté et qu’aucun jeu VR ne tourne."
+            "value": "Met automatiquement à jour l’app Quest Obelisk VR par USB ou Wi-Fi lorsque le casque est connecté et qu’aucun jeu VR ne tourne."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aggiorna automaticamente l’app VRmin sul Quest via USB o Wi-Fi quando il visore è connesso e nessun gioco VR è in esecuzione."
+            "value": "Aggiorna automaticamente l’app Obelisk VR sul Quest via USB o Wi-Fi quando il visore è connesso e nessun gioco VR è in esecuzione."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ヘッドセット接続中かつVRゲーム未起動時に、USBまたはWi-Fi経由でQuest用VRminアプリを自動更新します。"
+            "value": "ヘッドセット接続中かつVRゲーム未起動時に、USBまたはWi-Fi経由でQuest用Obelisk VRアプリを自動更新します。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atualiza automaticamente o app VRmin no Quest via USB ou Wi-Fi quando conectado e nenhum jogo VR estiver rodando."
+            "value": "Atualiza automaticamente o app Obelisk VR no Quest via USB ou Wi-Fi quando conectado e nenhum jogo VR estiver rodando."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "头显通过 USB 或 Wi-Fi 连接且未运行 VR 游戏时，自动更新 Quest 上的 VRmin 配套应用。"
+            "value": "头显通过 USB 或 Wi-Fi 连接且未运行 VR 游戏时，自动更新 Quest 上的 Obelisk VR 配套应用。"
           }
         }
       }
@@ -66461,49 +66461,49 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Optional. Nutzt Root (su), um VRmin-Updates über WLAN lautlos ohne Bestätigung im Headset zu installieren."
+            "value": "Optional. Nutzt Root (su), um Obelisk VR-Updates über WLAN lautlos ohne Bestätigung im Headset zu installieren."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Optional. Uses root (su) to install VRmin updates silently over Wi-Fi without an in-headset confirmation prompt."
+            "value": "Optional. Uses root (su) to install Obelisk VR updates silently over Wi-Fi without an in-headset confirmation prompt."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opcional. Usa root (su) para instalar actualizaciones de VRmin por Wi-Fi sin pedir confirmación en el visor."
+            "value": "Opcional. Usa root (su) para instalar actualizaciones de Obelisk VR por Wi-Fi sin pedir confirmación en el visor."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Facultatif. Utilise root (su) pour installer les mises à jour VRmin silencieusement en Wi-Fi sans confirmation dans le casque."
+            "value": "Facultatif. Utilise root (su) pour installer les mises à jour Obelisk VR silencieusement en Wi-Fi sans confirmation dans le casque."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opzionale. Usa root (su) per installare gli aggiornamenti di VRmin via Wi-Fi senza conferma nel visore."
+            "value": "Opzionale. Usa root (su) per installare gli aggiornamenti di Obelisk VR via Wi-Fi senza conferma nel visore."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "オプション。root権限（su）を使い、ヘッドセット内の確認なしでWi-Fi経由のVRmin更新をサイレント実行します。"
+            "value": "オプション。root権限（su）を使い、ヘッドセット内の確認なしでWi-Fi経由のObelisk VR更新をサイレント実行します。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opcional. Usa root (su) para instalar atualizações do VRmin silenciosamente via Wi-Fi sem confirmação no headset."
+            "value": "Opcional. Usa root (su) para instalar atualizações do Obelisk VR silenciosamente via Wi-Fi sem confirmação no headset."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "可选。使用 Root（su）通过 Wi-Fi 静默安装 VRmin 更新，无需在头显中手动确认。"
+            "value": "可选。使用 Root（su）通过 Wi-Fi 静默安装 Obelisk VR 更新，无需在头显中手动确认。"
           }
         }
       }
@@ -71899,49 +71899,49 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRmin %@ im Headset bestätigen"
+            "value": "Obelisk VR %@ im Headset bestätigen"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Confirm VRmin %@ in Headset"
+            "value": "Confirm Obelisk VR %@ in Headset"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Confirma VRmin %@ en el visor"
+            "value": "Confirma Obelisk VR %@ en el visor"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Confirmez VRmin %@ dans le casque"
+            "value": "Confirmez Obelisk VR %@ dans le casque"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Conferma VRmin %@ nel visore"
+            "value": "Conferma Obelisk VR %@ nel visore"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ヘッドセットでVRmin %@ を確認"
+            "value": "ヘッドセットでObelisk VR %@ を確認"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Confirme o VRmin %@ no headset"
+            "value": "Confirme o Obelisk VR %@ no headset"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "请在头显中确认更新 VRmin %@"
+            "value": "请在头显中确认更新 Obelisk VR %@"
           }
         }
       }
@@ -72058,49 +72058,49 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRmin-APK wird geladen (%lld%%)…"
+            "value": "Obelisk VR-APK wird geladen (%lld%%)…"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Downloading VRmin APK (%lld%%)…"
+            "value": "Downloading Obelisk VR APK (%lld%%)…"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Descargando APK de VRmin (%lld%%)…"
+            "value": "Descargando APK de Obelisk VR (%lld%%)…"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Téléchargement de l’APK VRmin (%lld%%)…"
+            "value": "Téléchargement de l’APK Obelisk VR (%lld%%)…"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Download dell’APK VRmin (%lld%%)…"
+            "value": "Download dell’APK Obelisk VR (%lld%%)…"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRmin APKをダウンロード中（%lld%%）…"
+            "value": "Obelisk VR APKをダウンロード中（%lld%%）…"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Baixando APK do VRmin (%lld%%)…"
+            "value": "Baixando APK do Obelisk VR (%lld%%)…"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在下载 VRmin APK（%lld%%）…"
+            "value": "正在下载 Obelisk VR APK（%lld%%）…"
           }
         }
       }
@@ -72217,49 +72217,49 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRmin konnte nicht über USB installiert werden."
+            "value": "Obelisk VR konnte nicht über USB installiert werden."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Failed to install VRmin over USB."
+            "value": "Failed to install Obelisk VR over USB."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudo instalar VRmin por USB."
+            "value": "No se pudo instalar Obelisk VR por USB."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Échec de l’installation de VRmin par USB."
+            "value": "Échec de l’installation de Obelisk VR par USB."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossibile installare VRmin tramite USB."
+            "value": "Impossibile installare Obelisk VR tramite USB."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "USB経由でVRminをインストールできませんでした。"
+            "value": "USB経由でObelisk VRをインストールできませんでした。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Falha ao instalar o VRmin por USB."
+            "value": "Falha ao instalar o Obelisk VR por USB."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "无法通过 USB 安装 VRmin。"
+            "value": "无法通过 USB 安装 Obelisk VR。"
           }
         }
       }
@@ -72323,49 +72323,49 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRmin-Update fehlgeschlagen"
+            "value": "Obelisk VR-Update fehlgeschlagen"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRmin update failed"
+            "value": "Obelisk VR update failed"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Error al actualizar VRmin"
+            "value": "Error al actualizar Obelisk VR"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Échec de la mise à jour de VRmin"
+            "value": "Échec de la mise à jour de Obelisk VR"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aggiornamento di VRmin non riuscito"
+            "value": "Aggiornamento di Obelisk VR non riuscito"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRminのアップデートに失敗しました"
+            "value": "Obelisk VRのアップデートに失敗しました"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Falha ao atualizar o VRmin"
+            "value": "Falha ao atualizar o Obelisk VR"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRmin 更新失败"
+            "value": "Obelisk VR 更新失败"
           }
         }
       }
@@ -72482,49 +72482,49 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRmin ist auf %@ noch nicht installiert · Über USB verbunden"
+            "value": "Obelisk VR ist auf %@ noch nicht installiert · Über USB verbunden"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRmin is not yet installed on %@ · Connected over USB"
+            "value": "Obelisk VR is not yet installed on %@ · Connected over USB"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRmin aún no está instalado en %@ · Conectado por USB"
+            "value": "Obelisk VR aún no está instalado en %@ · Conectado por USB"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRmin n’est pas encore installé sur %@ · Connecté en USB"
+            "value": "Obelisk VR n’est pas encore installé sur %@ · Connecté en USB"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRmin non è ancora installato su %@ · Connesso via USB"
+            "value": "Obelisk VR non è ancora installato su %@ · Connesso via USB"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ にVRminがまだインストールされていません · USB接続中"
+            "value": "%@ にObelisk VRがまだインストールされていません · USB接続中"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O VRmin ainda não está instalado no %@ · Conectado via USB"
+            "value": "O Obelisk VR ainda não está instalado no %@ · Conectado via USB"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 尚未安装 VRmin · 已通过 USB 连接"
+            "value": "%@ 尚未安装 Obelisk VR · 已通过 USB 连接"
           }
         }
       }
@@ -72535,49 +72535,49 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRmin %@ auf Quest installieren"
+            "value": "Obelisk VR %@ auf Quest installieren"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Install VRmin %@ on Quest"
+            "value": "Install Obelisk VR %@ on Quest"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Instalar VRmin %@ en Quest"
+            "value": "Instalar Obelisk VR %@ en Quest"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Installer VRmin %@ sur Quest"
+            "value": "Installer Obelisk VR %@ sur Quest"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Installa VRmin %@ su Quest"
+            "value": "Installa Obelisk VR %@ su Quest"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "QuestにVRmin %@ をインストール"
+            "value": "QuestにObelisk VR %@ をインストール"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Instalar VRmin %@ no Quest"
+            "value": "Instalar Obelisk VR %@ no Quest"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在 Quest 上安装 VRmin %@"
+            "value": "在 Quest 上安装 Obelisk VR %@"
           }
         }
       }
@@ -72588,49 +72588,49 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRmin ist auf %@ noch nicht installiert · Über WLAN verbunden"
+            "value": "Obelisk VR ist auf %@ noch nicht installiert · Über WLAN verbunden"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRmin is not yet installed on %@ · Connected over Wi-Fi"
+            "value": "Obelisk VR is not yet installed on %@ · Connected over Wi-Fi"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRmin aún no está instalado en %@ · Conectado por Wi-Fi"
+            "value": "Obelisk VR aún no está instalado en %@ · Conectado por Wi-Fi"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRmin n’est pas encore installé sur %@ · Connecté en Wi-Fi"
+            "value": "Obelisk VR n’est pas encore installé sur %@ · Connecté en Wi-Fi"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRmin non è ancora installato su %@ · Connesso via Wi-Fi"
+            "value": "Obelisk VR non è ancora installato su %@ · Connesso via Wi-Fi"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ にVRminがまだインストールされていません · Wi-Fi接続中"
+            "value": "%@ にObelisk VRがまだインストールされていません · Wi-Fi接続中"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O VRmin ainda não está instalado no %@ · Conectado via Wi-Fi"
+            "value": "O Obelisk VR ainda não está instalado no %@ · Conectado via Wi-Fi"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 尚未安装 VRmin · 已通过 Wi-Fi 连接"
+            "value": "%@ 尚未安装 Obelisk VR · 已通过 Wi-Fi 连接"
           }
         }
       }
@@ -72800,49 +72800,49 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Installiere Android platform-tools (adb), um VRmin über USB zu erkennen und zu aktualisieren."
+            "value": "Installiere Android platform-tools (adb), um Obelisk VR über USB zu erkennen und zu aktualisieren."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connect VRmin over Wi-Fi to check for updates, or install adb for USB updates."
+            "value": "Connect Obelisk VR over Wi-Fi to check for updates, or install adb for USB updates."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Instala Android platform-tools (adb) para detectar y actualizar VRmin por USB."
+            "value": "Instala Android platform-tools (adb) para detectar y actualizar Obelisk VR por USB."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Installez Android platform-tools (adb) pour détecter et mettre à jour VRmin par USB."
+            "value": "Installez Android platform-tools (adb) pour détecter et mettre à jour Obelisk VR par USB."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Installa Android platform-tools (adb) per rilevare e aggiornare VRmin via USB."
+            "value": "Installa Android platform-tools (adb) per rilevare e aggiornare Obelisk VR via USB."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "USB経由でVRminを検出・更新するにはAndroid platform-tools（adb）をインストールしてください。"
+            "value": "USB経由でObelisk VRを検出・更新するにはAndroid platform-tools（adb）をインストールしてください。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Instale o Android platform-tools (adb) para detectar e atualizar o VRmin via USB."
+            "value": "Instale o Android platform-tools (adb) para detectar e atualizar o Obelisk VR via USB."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "安装 Android platform-tools（adb）以通过 USB 检测并更新 VRmin。"
+            "value": "安装 Android platform-tools（adb）以通过 USB 检测并更新 Obelisk VR。"
           }
         }
       }
@@ -72859,7 +72859,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connect VRmin over Wi-Fi or install adb for USB updates · Latest: %@"
+            "value": "Connect Obelisk VR over Wi-Fi or install adb for USB updates · Latest: %@"
           }
         },
         "es": {
@@ -72906,49 +72906,49 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verbinde deine Quest per USB, um die installierte VRmin-Version zu prüfen oder zu aktualisieren."
+            "value": "Verbinde deine Quest per USB, um die installierte Obelisk VR-Version zu prüfen oder zu aktualisieren."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connect your Quest over USB or Wi-Fi to check the installed VRmin version or update."
+            "value": "Connect your Quest over USB or Wi-Fi to check the installed Obelisk VR version or update."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Conecta tu Quest por USB para comprobar la versión instalada de VRmin o actualizar."
+            "value": "Conecta tu Quest por USB para comprobar la versión instalada de Obelisk VR o actualizar."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connectez votre Quest en USB pour vérifier la version installée de VRmin ou le mettre à jour."
+            "value": "Connectez votre Quest en USB pour vérifier la version installée de Obelisk VR ou le mettre à jour."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Collega il Quest via USB per controllare la versione di VRmin installata o aggiornarlo."
+            "value": "Collega il Quest via USB per controllare la versione di Obelisk VR installata o aggiornarlo."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "QuestをUSBで接続すると、インストール済みのVRminバージョン確認や更新ができます。"
+            "value": "QuestをUSBで接続すると、インストール済みのObelisk VRバージョン確認や更新ができます。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Conecte o Quest via USB para verificar a versão instalada do VRmin ou atualizar."
+            "value": "Conecte o Quest via USB para verificar a versão instalada do Obelisk VR ou atualizar."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "通过 USB 连接 Quest 即可检测已安装的 VRmin 版本或进行更新。"
+            "value": "通过 USB 连接 Quest 即可检测已安装的 Obelisk VR 版本或进行更新。"
           }
         }
       }
@@ -73012,49 +73012,49 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ über USB verbunden · VRmin ist nicht installiert."
+            "value": "%@ über USB verbunden · Obelisk VR ist nicht installiert."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ connected over USB · VRmin is not installed."
+            "value": "%@ connected over USB · Obelisk VR is not installed."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ conectado por USB · VRmin no está instalado."
+            "value": "%@ conectado por USB · Obelisk VR no está instalado."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ connecté en USB · VRmin n’est pas installé."
+            "value": "%@ connecté en USB · Obelisk VR n’est pas installé."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ connesso via USB · VRmin non è installato."
+            "value": "%@ connesso via USB · Obelisk VR non è installato."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ をUSB接続中 · VRmin未インストール。"
+            "value": "%@ をUSB接続中 · Obelisk VR未インストール。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ conectado via USB · VRmin não instalado."
+            "value": "%@ conectado via USB · Obelisk VR não instalado."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 已通过 USB 连接 · 未安装 VRmin。"
+            "value": "%@ 已通过 USB 连接 · 未安装 Obelisk VR。"
           }
         }
       }
@@ -73171,49 +73171,49 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quest-Begleit-App (VRmin)"
+            "value": "Quest-Begleit-App (Obelisk VR)"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quest Companion App (VRmin)"
+            "value": "Quest Companion App (Obelisk VR)"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "App complementaria de Quest (VRmin)"
+            "value": "App complementaria de Quest (Obelisk VR)"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "App compagnon Quest (VRmin)"
+            "value": "App compagnon Quest (Obelisk VR)"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "App companion Quest (VRmin)"
+            "value": "App companion Quest (Obelisk VR)"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Questコンパニオンアプリ（VRmin）"
+            "value": "Questコンパニオンアプリ（Obelisk VR）"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "App complementar Quest (VRmin)"
+            "value": "App complementar Quest (Obelisk VR)"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quest 配套应用（VRmin）"
+            "value": "Quest 配套应用（Obelisk VR）"
           }
         }
       }
@@ -73701,49 +73701,49 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRmin %@ verfügbar"
+            "value": "Obelisk VR %@ verfügbar"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRmin %@ Available"
+            "value": "Obelisk VR %@ Available"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRmin %@ disponible"
+            "value": "Obelisk VR %@ disponible"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRmin %@ disponible"
+            "value": "Obelisk VR %@ disponible"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRmin %@ disponibile"
+            "value": "Obelisk VR %@ disponibile"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRmin %@ が利用可能です"
+            "value": "Obelisk VR %@ が利用可能です"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRmin %@ disponível"
+            "value": "Obelisk VR %@ disponível"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRmin %@ 可用"
+            "value": "Obelisk VR %@ 可用"
           }
         }
       }
@@ -73807,49 +73807,49 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erfolgreich über USB auf %@ installiert. Öffne VRmin auf dem Headset erneut."
+            "value": "Erfolgreich über USB auf %@ installiert. Öffne Obelisk VR auf dem Headset erneut."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Installed cleanly on %@ over USB. Reopen VRmin on your headset to connect."
+            "value": "Installed cleanly on %@ over USB. Reopen Obelisk VR on your headset to connect."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Instalada correctamente en %@ por USB. Vuelve a abrir VRmin en tu visor."
+            "value": "Instalada correctamente en %@ por USB. Vuelve a abrir Obelisk VR en tu visor."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Installée sur %@ par USB. Rouvrez VRmin sur votre casque pour vous connecter."
+            "value": "Installée sur %@ par USB. Rouvrez Obelisk VR sur votre casque pour vous connecter."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Installata su %@ tramite USB. Riapri VRmin sul visore per connetterti."
+            "value": "Installata su %@ tramite USB. Riapri Obelisk VR sul visore per connetterti."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "USB経由で %@ へのインストールが完了しました。ヘッドセットでVRminを再度開いてください。"
+            "value": "USB経由で %@ へのインストールが完了しました。ヘッドセットでObelisk VRを再度開いてください。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Instalada no %@ via USB. Reabra o VRmin no headset para conectar."
+            "value": "Instalada no %@ via USB. Reabra o Obelisk VR no headset para conectar."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已通过 USB 成功安装到 %@。请在头显上重新打开 VRmin 以连接。"
+            "value": "已通过 USB 成功安装到 %@。请在头显上重新打开 Obelisk VR 以连接。"
           }
         }
       }
@@ -73860,49 +73860,49 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRmin auf %@ aktualisiert"
+            "value": "Obelisk VR auf %@ aktualisiert"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRmin updated to %@"
+            "value": "Obelisk VR updated to %@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRmin actualizado a %@"
+            "value": "Obelisk VR actualizado a %@"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRmin mis à jour vers %@"
+            "value": "Obelisk VR mis à jour vers %@"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRmin aggiornato a %@"
+            "value": "Obelisk VR aggiornato a %@"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRminを %@ にアップデートしました"
+            "value": "Obelisk VRを %@ にアップデートしました"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRmin atualizado para %@"
+            "value": "Obelisk VR atualizado para %@"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRmin 已更新至 %@"
+            "value": "Obelisk VR 已更新至 %@"
           }
         }
       }
@@ -73966,49 +73966,49 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRmin wird auf %@ aktualisiert…"
+            "value": "Obelisk VR wird auf %@ aktualisiert…"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Updating VRmin to %@…"
+            "value": "Updating Obelisk VR to %@…"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Actualizando VRmin a %@…"
+            "value": "Actualizando Obelisk VR a %@…"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mise à jour de VRmin vers %@…"
+            "value": "Mise à jour de Obelisk VR vers %@…"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aggiornamento di VRmin a %@…"
+            "value": "Aggiornamento di Obelisk VR a %@…"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRminを %@ にアップデート中…"
+            "value": "Obelisk VRを %@ にアップデート中…"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atualizando VRmin para %@…"
+            "value": "Atualizando Obelisk VR para %@…"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在将 VRmin 更新至 %@…"
+            "value": "正在将 Obelisk VR 更新至 %@…"
           }
         }
       }
@@ -74708,49 +74708,49 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Headset füllt verlorene Bilder automatisch (VRmin Auto Fill oder Virtual Desktop Auto SSW), wenn der Mac unter der Bildrate bleibt."
+            "value": "Das Headset füllt verlorene Bilder automatisch (Obelisk VR Auto Fill oder Virtual Desktop Auto SSW), wenn der Mac unter der Bildrate bleibt."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Headset fills dropped frames automatically (VRmin Auto Fill or Virtual Desktop Auto SSW) when your Mac dips below refresh rate."
+            "value": "Headset fills dropped frames automatically (Obelisk VR Auto Fill or Virtual Desktop Auto SSW) when your Mac dips below refresh rate."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El visor rellena los cuadros perdidos automáticamente (VRmin Auto Fill o Virtual Desktop Auto SSW) cuando el Mac baja de la frecuencia."
+            "value": "El visor rellena los cuadros perdidos automáticamente (Obelisk VR Auto Fill o Virtual Desktop Auto SSW) cuando el Mac baja de la frecuencia."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le casque comble automatiquement les images manquées (VRmin Auto Fill ou Virtual Desktop Auto SSW) lorsque le Mac passe sous la fréquence."
+            "value": "Le casque comble automatiquement les images manquées (Obelisk VR Auto Fill ou Virtual Desktop Auto SSW) lorsque le Mac passe sous la fréquence."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il visore compensa automaticamente i fotogrammi persi (VRmin Auto Fill o Virtual Desktop Auto SSW) quando il Mac scende sotto gli Hz."
+            "value": "Il visore compensa automaticamente i fotogrammi persi (Obelisk VR Auto Fill o Virtual Desktop Auto SSW) quando il Mac scende sotto gli Hz."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mac のフレームレートがリフレッシュレートを下回った際、ヘッドセット側で自動的にフレームを補間します（VRmin Auto Fill または Virtual Desktop Auto SSW）。"
+            "value": "Mac のフレームレートがリフレッシュレートを下回った際、ヘッドセット側で自動的にフレームを補間します（Obelisk VR Auto Fill または Virtual Desktop Auto SSW）。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O headset preenche automaticamente quadros perdidos (VRmin Auto Fill ou Virtual Desktop Auto SSW) quando o Mac cai abaixo da taxa."
+            "value": "O headset preenche automaticamente quadros perdidos (Obelisk VR Auto Fill ou Virtual Desktop Auto SSW) quando o Mac cai abaixo da taxa."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "当 Mac 低于刷新率时，由头显自动补齐丢帧（VRmin 自动补帧或 Virtual Desktop 自动 SSW）。"
+            "value": "当 Mac 低于刷新率时，由头显自动补齐丢帧（Obelisk VR 自动补帧或 Virtual Desktop 自动 SSW）。"
           }
         }
       }
@@ -75026,49 +75026,49 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Begrenzt das Spiel auf die halbe Bildwiederholrate, damit VRmin oder Virtual Desktop SpaceWarp (SSW) jedes zweite Bild berechnet. Ideal für schwere Welten auf Base-Apple-Silicon."
+            "value": "Begrenzt das Spiel auf die halbe Bildwiederholrate, damit Obelisk VR oder Virtual Desktop SpaceWarp (SSW) jedes zweite Bild berechnet. Ideal für schwere Welten auf Base-Apple-Silicon."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Locks the game to half refresh rate so VRmin or Virtual Desktop SpaceWarp (SSW) synthesizes every other frame. Best for heavy worlds on base Apple Silicon."
+            "value": "Locks the game to half refresh rate so Obelisk VR or Virtual Desktop SpaceWarp (SSW) synthesizes every other frame. Best for heavy worlds on base Apple Silicon."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bloquea el juego a la mitad de los Hz para que VRmin o Virtual Desktop SpaceWarp (SSW) genere un cuadro de cada dos. Ideal para mundos pesados en Apple Silicon base."
+            "value": "Bloquea el juego a la mitad de los Hz para que Obelisk VR o Virtual Desktop SpaceWarp (SSW) genere un cuadro de cada dos. Ideal para mundos pesados en Apple Silicon base."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verrouille le jeu à la demi-fréquence pour que VRmin ou Virtual Desktop SpaceWarp (SSW) synthétise une image sur deux. Idéal pour les mondes lourds sur Apple Silicon standard."
+            "value": "Verrouille le jeu à la demi-fréquence pour que Obelisk VR ou Virtual Desktop SpaceWarp (SSW) synthétise une image sur deux. Idéal pour les mondes lourds sur Apple Silicon standard."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Blocca il gioco a metà frequenza così VRmin o Virtual Desktop SpaceWarp (SSW) sintetizza un fotogramma ogni due. Ideale per mondi pesanti su Apple Silicon base."
+            "value": "Blocca il gioco a metà frequenza così Obelisk VR o Virtual Desktop SpaceWarp (SSW) sintetizza un fotogramma ogni due. Ideale per mondi pesanti su Apple Silicon base."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ゲームを半分のリフレッシュレートに固定し、VRmin または Virtual Desktop SpaceWarp (SSW) で1フレームおきに補間します。無印 Apple Silicon の重いワールドに最適です。"
+            "value": "ゲームを半分のリフレッシュレートに固定し、Obelisk VR または Virtual Desktop SpaceWarp (SSW) で1フレームおきに補間します。無印 Apple Silicon の重いワールドに最適です。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trava o jogo na metade da taxa de atualização para o VRmin ou Virtual Desktop SpaceWarp (SSW) sintetizar quadros alternados. Melhor opção para mundos pesados no Apple Silicon padrão."
+            "value": "Trava o jogo na metade da taxa de atualização para o Obelisk VR ou Virtual Desktop SpaceWarp (SSW) sintetizar quadros alternados. Melhor opção para mundos pesados no Apple Silicon padrão."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "将游戏锁定为半刷新率，由 VRmin 或 Virtual Desktop SpaceWarp (SSW) 隔帧合成。最适合基础款 Apple Silicon 芯片的高负载场景。"
+            "value": "将游戏锁定为半刷新率，由 Obelisk VR 或 Virtual Desktop SpaceWarp (SSW) 隔帧合成。最适合基础款 Apple Silicon 芯片的高负载场景。"
           }
         }
       }
@@ -75556,49 +75556,49 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gib diesen 6-stelligen Code in der VRmin-App auf deinem Quest ein, um diesem Mac zu vertrauen."
+            "value": "Gib diesen 6-stelligen Code in der Obelisk VR-App auf deinem Quest ein, um diesem Mac zu vertrauen."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enter this 6-digit code in the VRmin app on your Quest to trust this Mac."
+            "value": "Enter this 6-digit code in the Obelisk VR app on your Quest to trust this Mac."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Introduce este código de 6 dígitos en la app VRmin de tu Quest para confiar en este Mac."
+            "value": "Introduce este código de 6 dígitos en la app Obelisk VR de tu Quest para confiar en este Mac."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Saisissez ce code à 6 chiffres dans l’app VRmin sur votre Quest pour approuver ce Mac."
+            "value": "Saisissez ce code à 6 chiffres dans l’app Obelisk VR sur votre Quest pour approuver ce Mac."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inserisci questo codice a 6 cifre nell’app VRmin sul Quest per autorizzare questo Mac."
+            "value": "Inserisci questo codice a 6 cifre nell’app Obelisk VR sul Quest per autorizzare questo Mac."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "このMacを信頼するには、QuestのVRminアプリにこの6桁のコードを入力してください。"
+            "value": "このMacを信頼するには、QuestのObelisk VRアプリにこの6桁のコードを入力してください。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Digite este código de 6 dígitos no app VRmin no Quest para confiar neste Mac."
+            "value": "Digite este código de 6 dígitos no app Obelisk VR no Quest para confiar neste Mac."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "请在 Quest 的 VRmin 应用中输入此 6 位配对码以信任这台 Mac。"
+            "value": "请在 Quest 的 Obelisk VR 应用中输入此 6 位配对码以信任这台 Mac。"
           }
         }
       }
@@ -76033,49 +76033,49 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "OpenXR-Laufzeit, OpenComposite, VRmin-SteamVR-Treiber und Metal-Renderer sind bereit."
+            "value": "OpenXR-Laufzeit, OpenComposite, Obelisk VR-SteamVR-Treiber und Metal-Renderer sind bereit."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "OpenXR runtime, OpenComposite, VRmin SteamVR driver, and Metal renderer are ready."
+            "value": "OpenXR runtime, OpenComposite, Obelisk VR SteamVR driver, and Metal renderer are ready."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El motor OpenXR, OpenComposite, el controlador VRmin de SteamVR y el renderizador Metal están listos."
+            "value": "El motor OpenXR, OpenComposite, el controlador Obelisk VR de SteamVR y el renderizador Metal están listos."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le moteur OpenXR, OpenComposite, le pilote SteamVR VRmin et le moteur Metal sont prêts."
+            "value": "Le moteur OpenXR, OpenComposite, le pilote SteamVR Obelisk VR et le moteur Metal sont prêts."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Runtime OpenXR, OpenComposite, driver SteamVR VRmin e renderer Metal pronti."
+            "value": "Runtime OpenXR, OpenComposite, driver SteamVR Obelisk VR e renderer Metal pronti."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "OpenXRランタイム、OpenComposite、VRmin SteamVRドライバ、Metalレンダラーが利用可能です。"
+            "value": "OpenXRランタイム、OpenComposite、Obelisk VR SteamVRドライバ、Metalレンダラーが利用可能です。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Runtime OpenXR, OpenComposite, driver SteamVR VRmin e renderizador Metal prontos."
+            "value": "Runtime OpenXR, OpenComposite, driver SteamVR Obelisk VR e renderizador Metal prontos."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "OpenXR 运行时、OpenComposite、VRmin SteamVR 驱动及 Metal 渲染器均已就绪。"
+            "value": "OpenXR 运行时、OpenComposite、Obelisk VR SteamVR 驱动及 Metal 渲染器均已就绪。"
           }
         }
       }
@@ -76828,49 +76828,49 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öffne die VRmin-App auf deinem Quest im selben WLAN oder per USB-C verbunden."
+            "value": "Öffne die Obelisk VR-App auf deinem Quest im selben WLAN oder per USB-C verbunden."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open the VRmin app on your Quest on the same Wi-Fi network or connected via USB-C."
+            "value": "Open the Obelisk VR app on your Quest on the same Wi-Fi network or connected via USB-C."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abre la app VRmin en tu Quest en la misma red Wi-Fi o conectado por USB-C."
+            "value": "Abre la app Obelisk VR en tu Quest en la misma red Wi-Fi o conectado por USB-C."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouvrez l’app VRmin sur votre Quest sur le même Wi-Fi ou branché en USB-C."
+            "value": "Ouvrez l’app Obelisk VR sur votre Quest sur le même Wi-Fi ou branché en USB-C."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apri l’app VRmin sul Quest sulla stessa rete Wi-Fi o collegato via USB-C."
+            "value": "Apri l’app Obelisk VR sul Quest sulla stessa rete Wi-Fi o collegato via USB-C."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "同じWi-FiまたはUSB-Cで接続されたQuestでVRminアプリを開いてください。"
+            "value": "同じWi-FiまたはUSB-Cで接続されたQuestでObelisk VRアプリを開いてください。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abra o app VRmin no Quest na mesma rede Wi-Fi ou conectado via USB-C."
+            "value": "Abra o app Obelisk VR no Quest na mesma rede Wi-Fi ou conectado via USB-C."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "请在同一 Wi-Fi 网络下或通过 USB-C 连接后，在 Quest 上打开 VRmin 应用。"
+            "value": "请在同一 Wi-Fi 网络下或通过 USB-C 连接后，在 Quest 上打开 Obelisk VR 应用。"
           }
         }
       }
@@ -78524,49 +78524,49 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Spiele OpenXR-, OpenComposite- und SteamVR-Spiele auf Apple Silicon und streame über VRmin, Virtual Desktop oder ALVR."
+            "value": "Spiele OpenXR-, OpenComposite- und SteamVR-Spiele auf Apple Silicon und streame über Obelisk VR, Virtual Desktop oder ALVR."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Run OpenXR, OpenComposite, and SteamVR games natively on Apple Silicon and stream via VRmin, Virtual Desktop, or ALVR."
+            "value": "Run OpenXR, OpenComposite, and SteamVR games natively on Apple Silicon and stream via Obelisk VR, Virtual Desktop, or ALVR."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ejecuta juegos OpenXR, OpenComposite y SteamVR en Apple Silicon y transmítelos mediante VRmin, Virtual Desktop o ALVR."
+            "value": "Ejecuta juegos OpenXR, OpenComposite y SteamVR en Apple Silicon y transmítelos mediante Obelisk VR, Virtual Desktop o ALVR."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lancez vos jeux OpenXR, OpenComposite et SteamVR sur Apple Silicon et diffusez via VRmin, Virtual Desktop ou ALVR."
+            "value": "Lancez vos jeux OpenXR, OpenComposite et SteamVR sur Apple Silicon et diffusez via Obelisk VR, Virtual Desktop ou ALVR."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esegui giochi OpenXR, OpenComposite e SteamVR su Apple Silicon e trasmettili tramite VRmin, Virtual Desktop o ALVR."
+            "value": "Esegui giochi OpenXR, OpenComposite e SteamVR su Apple Silicon e trasmettili tramite Obelisk VR, Virtual Desktop o ALVR."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple Silicon 上で OpenXR・OpenComposite・SteamVR ゲームを実行し、VRmin・Virtual Desktop・ALVR で配信します。"
+            "value": "Apple Silicon 上で OpenXR・OpenComposite・SteamVR ゲームを実行し、Obelisk VR・Virtual Desktop・ALVR で配信します。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Execute jogos OpenXR, OpenComposite e SteamVR no Apple Silicon e transmita via VRmin, Virtual Desktop ou ALVR."
+            "value": "Execute jogos OpenXR, OpenComposite e SteamVR no Apple Silicon e transmita via Obelisk VR, Virtual Desktop ou ALVR."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在 Apple Silicon 上原生运行 OpenXR、OpenComposite 与 SteamVR 游戏，并通过 VRmin、Virtual Desktop 或 ALVR 串流。"
+            "value": "在 Apple Silicon 上原生运行 OpenXR、OpenComposite 与 SteamVR 游戏，并通过 Obelisk VR、Virtual Desktop 或 ALVR 串流。"
           }
         }
       }
@@ -79001,49 +79001,49 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRmin installieren"
+            "value": "Obelisk VR installieren"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Install VRmin"
+            "value": "Install Obelisk VR"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Instalar VRmin"
+            "value": "Instalar Obelisk VR"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Installer VRmin"
+            "value": "Installer Obelisk VR"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Installa VRmin"
+            "value": "Installa Obelisk VR"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRminをインストール"
+            "value": "Obelisk VRをインストール"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Instalar VRmin"
+            "value": "Instalar Obelisk VR"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "安装 VRmin"
+            "value": "安装 Obelisk VR"
           }
         }
       }
@@ -79054,49 +79054,49 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRmin einrichten…"
+            "value": "Obelisk VR einrichten…"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Install VRmin…"
+            "value": "Install Obelisk VR…"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Instalar VRmin…"
+            "value": "Instalar Obelisk VR…"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Installer VRmin…"
+            "value": "Installer Obelisk VR…"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Installa VRmin…"
+            "value": "Installa Obelisk VR…"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRminを導入…"
+            "value": "Obelisk VRを導入…"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Instalar VRmin…"
+            "value": "Instalar Obelisk VR…"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "安装 VRmin…"
+            "value": "安装 Obelisk VR…"
           }
         }
       }
@@ -79107,49 +79107,49 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lädt Googles offizielle Android platform-tools (adb) in Obelisk, um VRmin per USB zu installieren."
+            "value": "Lädt Googles offizielle Android platform-tools (adb) in Obelisk, um Obelisk VR per USB zu installieren."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Download Google’s official Android platform-tools (adb) into Obelisk so you can install VRmin over USB."
+            "value": "Download Google’s official Android platform-tools (adb) into Obelisk so you can install Obelisk VR over USB."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Descarga las herramientas oficiales de Android (adb) en Obelisk para instalar VRmin por USB."
+            "value": "Descarga las herramientas oficiales de Android (adb) en Obelisk para instalar Obelisk VR por USB."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Télécharge Android platform-tools (adb) dans Obelisk pour installer VRmin par USB."
+            "value": "Télécharge Android platform-tools (adb) dans Obelisk pour installer Obelisk VR par USB."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scarica Android platform-tools (adb) in Obelisk per installare VRmin tramite USB."
+            "value": "Scarica Android platform-tools (adb) in Obelisk per installare Obelisk VR tramite USB."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "USB経由でVRminをインストールするため、Google公式のAndroid platform-tools（adb）をObelisk内にダウンロードします。"
+            "value": "USB経由でObelisk VRをインストールするため、Google公式のAndroid platform-tools（adb）をObelisk内にダウンロードします。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Baixa o Android platform-tools (adb) oficial no Obelisk para instalar o VRmin via USB."
+            "value": "Baixa o Android platform-tools (adb) oficial no Obelisk para instalar o Obelisk VR via USB."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "下载 Google 官方 Android platform-tools（adb）到 Obelisk 中，以便通过 USB 安装 VRmin。"
+            "value": "下载 Google 官方 Android platform-tools（adb）到 Obelisk 中，以便通过 USB 安装 Obelisk VR。"
           }
         }
       }
@@ -79531,49 +79531,49 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lädt die neueste VRmin-Quest-APK von GitHub herunter und installiert sie auf deinem Headset."
+            "value": "Lädt die neueste Obelisk VR-Quest-APK von GitHub herunter und installiert sie auf deinem Headset."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Downloads the latest VRmin Quest companion APK from GitHub and installs it onto your headset."
+            "value": "Downloads the latest Obelisk VR Quest companion APK from GitHub and installs it onto your headset."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Descarga el último APK de VRmin desde GitHub y lo instala directamente en tu visor."
+            "value": "Descarga el último APK de Obelisk VR desde GitHub y lo instala directamente en tu visor."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Télécharge le dernier APK VRmin depuis GitHub et l’installe sur votre casque."
+            "value": "Télécharge le dernier APK Obelisk VR depuis GitHub et l’installe sur votre casque."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scarica l’ultimo APK di VRmin da GitHub e lo installa sul tuo visore."
+            "value": "Scarica l’ultimo APK di Obelisk VR da GitHub e lo installa sul tuo visore."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "GitHubから最新のVRmin APKをダウンロードしてヘッドセットにインストールします。"
+            "value": "GitHubから最新のObelisk VR APKをダウンロードしてヘッドセットにインストールします。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Baixa o APK mais recente do VRmin no GitHub e o instala no headset."
+            "value": "Baixa o APK mais recente do Obelisk VR no GitHub e o instala no headset."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "从 GitHub 下载最新版 VRmin 配套 APK 并直接安装到您的头显上。"
+            "value": "从 GitHub 下载最新版 Obelisk VR 配套 APK 并直接安装到您的头显上。"
           }
         }
       }
@@ -79584,49 +79584,49 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRmin %@ ist installiert! Öffne es auf der Quest unter Bibliothek → Unbekannte Quellen."
+            "value": "Obelisk VR %@ ist installiert! Öffne es auf der Quest unter Bibliothek → Unbekannte Quellen."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRmin %@ is installed! Open it from Library → Unknown Sources on your Quest."
+            "value": "Obelisk VR %@ is installed! Open it from Library → Unknown Sources on your Quest."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¡VRmin %@ instalado! Ábrelo en tu Quest desde Biblioteca → Orígenes desconocidos."
+            "value": "¡Obelisk VR %@ instalado! Ábrelo en tu Quest desde Biblioteca → Orígenes desconocidos."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRmin %@ est installé ! Ouvrez-le dans Bibliothèque → Sources inconnues sur votre Quest."
+            "value": "Obelisk VR %@ est installé ! Ouvrez-le dans Bibliothèque → Sources inconnues sur votre Quest."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRmin %@ installato! Aprilo sul Quest da Libreria → Origini sconosciute."
+            "value": "Obelisk VR %@ installato! Aprilo sul Quest da Libreria → Origini sconosciute."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRmin %@ のインストール完了！Questの「ライブラリ → 提供元不明」から開けます。"
+            "value": "Obelisk VR %@ のインストール完了！Questの「ライブラリ → 提供元不明」から開けます。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRmin %@ instalado! Abra no Quest em Biblioteca → Fontes desconhecidas."
+            "value": "Obelisk VR %@ instalado! Abra no Quest em Biblioteca → Fontes desconhecidas."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRmin %@ 已安装完成！可在 Quest 的“应用库 → 未知来源”中打开。"
+            "value": "Obelisk VR %@ 已安装完成！可在 Quest 的“应用库 → 未知来源”中打开。"
           }
         }
       }
@@ -79637,49 +79637,49 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRmin auf Quest installieren"
+            "value": "Obelisk VR auf Quest installieren"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Install VRmin on Quest"
+            "value": "Install Obelisk VR on Quest"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Instalar VRmin en Quest"
+            "value": "Instalar Obelisk VR en Quest"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Installer VRmin sur Quest"
+            "value": "Installer Obelisk VR sur Quest"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Installa VRmin su Quest"
+            "value": "Installa Obelisk VR su Quest"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "QuestにVRminをインストール"
+            "value": "QuestにObelisk VRをインストール"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Instalar VRmin no Quest"
+            "value": "Instalar Obelisk VR no Quest"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在 Quest 上安装 VRmin"
+            "value": "在 Quest 上安装 Obelisk VR"
           }
         }
       }
@@ -79690,49 +79690,49 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRmin %@ installieren"
+            "value": "Obelisk VR %@ installieren"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Install VRmin %@"
+            "value": "Install Obelisk VR %@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Instalar VRmin %@"
+            "value": "Instalar Obelisk VR %@"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Installer VRmin %@"
+            "value": "Installer Obelisk VR %@"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Installa VRmin %@"
+            "value": "Installa Obelisk VR %@"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRmin %@ をインストール"
+            "value": "Obelisk VR %@ をインストール"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Instalar VRmin %@"
+            "value": "Instalar Obelisk VR %@"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "安装 VRmin %@"
+            "value": "安装 Obelisk VR %@"
           }
         }
       }
@@ -79796,49 +79796,49 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "VRmin auf Meta Quest installieren"
+            "value": "Obelisk VR auf Meta Quest installieren"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Install VRmin on Meta Quest"
+            "value": "Install Obelisk VR on Meta Quest"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Instalar VRmin en Meta Quest"
+            "value": "Instalar Obelisk VR en Meta Quest"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Installer VRmin sur Meta Quest"
+            "value": "Installer Obelisk VR sur Meta Quest"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Installa VRmin su Meta Quest"
+            "value": "Installa Obelisk VR su Meta Quest"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Meta QuestにVRminをインストール"
+            "value": "Meta QuestにObelisk VRをインストール"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Instalar VRmin no Meta Quest"
+            "value": "Instalar Obelisk VR no Meta Quest"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在 Meta Quest 上安装 VRmin"
+            "value": "在 Meta Quest 上安装 Obelisk VR"
           }
         }
       }
