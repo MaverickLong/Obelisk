@@ -279,6 +279,15 @@ void test_face_packet()
 	check(!build_face_packet(std::span(raw).first(4991), packet) && packet.empty(), "discard truncated face state");
 	raw[4632] = 0;
 	check(build_face_packet(raw, packet) && packet[1] == 4, "face without gaze");
+	// Android XR & Galaxy XR sending tests: the tongue's five directions in weights 63 to 67.
+	raw[4700] = 3;
+	set(4704 + 4 * 63, .6f);
+	set(4704 + 4 * 65, .4f);
+	check(build_face_packet(raw, packet) && packet.size() == 324 && packet[1] == 12 && packet[2] == 70 &&
+	      read(44) == .2f && read(44 + 4 * 63) == .6f && read(44 + 4 * 65) == .4f,
+	      "face with the tongue's directions");
+	raw[4700] = 2;
+	check(!build_face_packet(raw, packet) && packet.empty(), "tongue layout without valid weights");
 	printf("[test] VD eyes and 70 face weights to VRmin packet: PASS\n");
 }
 

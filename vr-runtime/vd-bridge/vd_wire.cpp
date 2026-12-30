@@ -718,7 +718,11 @@ void StageOrigin::observe(const TrackingSample & sample)
 
 // VD EyeState follows the body joints. Two validity bytes and padding precede
 // two 28-byte poses (xyzw, xyz), then two confidences. FaceState follows
-// with validity, eye-following validity, padding, 70 weights and 2 confidences.
+// with flags, eye-following validity, padding, 70 weights and 2 confidences.
+// Bit 0 of the flags says the weights are valid. Bit 1 says weights 63 to 67
+// are the tongue out, left, right, up and down, as Android XR gives it, in
+// place of the XR_FB_face_tracking2 tongue: Virtual Desktop's VRCFaceTracking
+// module reads them so. Both go to the renderer as bits 2 and 3.
 // Copy only the fields consumed by VRCFaceTrackingOSC, never the raw frame.
 bool build_face_packet(std::span<const uint8_t> frame, std::vector<uint8_t> & packet)
 {
@@ -728,7 +732,8 @@ bool build_face_packet(std::span<const uint8_t> frame, std::vector<uint8_t> & pa
 	constexpr size_t eye = frame_data_body, face = frame_data_eye;
 	static_assert(face - eye == 4 + 2 * 28 + 8);
 	static_assert(frame_data_face - face == 4 + 70 * 4 + 8);
-	const bool expressions = frame.size() == frame_data_face && frame[face] == 1;
+	const uint8_t face_flags = frame.size() == frame_data_face ? frame[face] : 0;
+	const bool expressions = face_flags & 1;
 	packet.resize(44 + (expressions ? 70 * 4 : 0), 0);
 	packet[0] = 0x0c;
 	auto unit = [](float x) { return std::isfinite(x) ? std::clamp(x, 0.f, 1.f) : 0.f; };
@@ -746,7 +751,7 @@ bool build_face_packet(std::span<const uint8_t> frame, std::vector<uint8_t> & pa
 	}
 	if (expressions)
 	{
-		packet[1] |= 4;
+		packet[1] |= (face_flags & 2) ? 4 | 8 : 4;
 		packet[2] = 70;
 		for (size_t i = 0; i < 70; ++i)
 			put(packet, 44 + 4 * i, unit(get<float>(frame, face + 4 + 4 * i)));
