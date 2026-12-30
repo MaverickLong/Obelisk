@@ -203,6 +203,8 @@ impl Adapter for MacWine {
         process::support(config)?;
         boot(config, &locations.home)?;
         super::registry::disable_crash_dialog(&config.prefix);
+        // This Wine sees the Mac's fonts where the Mac keeps them.
+        super::fonts::furnish(&config.prefix, Path::new(super::fonts::MAC));
         cleanup_volume_drive_links(&config.prefix, install);
         sync_dlss_metalfx_prefix(config);
         storefront.furnish_prefix(config)?;
