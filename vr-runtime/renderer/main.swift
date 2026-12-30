@@ -12734,7 +12734,8 @@ final class VRCFaceTrackingOSC {
 
     func ingest(_ payload: Data) {
         // Payload layout (after 0x0C tag):
-        // [0] flags (u8), [1..2] weightCount (u16 LE),
+        // [0] flags (u8: 1 left eye, 2 right eye, 4 face weights, 8 the Android XR tongue in weights
+        // 63 to 67 in place of the XR_FB_face_tracking2 tongue), [1..2] weightCount (u16 LE),
         // [3..18] leftQ (4f), [19..34] rightQ (4f), [35..42] eyeConf (2f), [43..] weights (Nf)
         guard payload.count >= 43 else { return }
         guard toggleCache.get() else { return }
@@ -12769,6 +12770,7 @@ final class VRCFaceTrackingOSC {
         let leftValid = (flags & 0x01) != 0
         let rightValid = (flags & 0x02) != 0
         let faceValid = (flags & 0x04) != 0
+        let androidTongue = (flags & 0x08) != 0
 
         if firstLog {
             print("[vrcft] Quest Pro Eye & Face Tracking active → VRChat OSC 127.0.0.1:\(portNum) (eye=\(leftValid || rightValid), face=\(faceValid), weights=\(weightCount))")
@@ -12820,6 +12822,11 @@ final class VRCFaceTrackingOSC {
             ueGen[idx] = curGen
         }
 
+        // How far each eye is closed, by the rule of Virtual Desktop's VRCFaceTracking module: a
+        // tightened lid closes the eye further, so that an eye held shut reads as fully closed.
+        let closedL = clamp01(rawWeights[12] + rawWeights[12] * rawWeights[28])
+        let closedR = clamp01(rawWeights[13] + rawWeights[13] * rawWeights[29])
+
         // 1. VRChat Native Eye Tracking OSC, for an avatar that takes no eye parameters of its own:
         // beside them the two move the same eyes, which then flicker. An avatar whose whole face
         // VRChat tracks gets the native face stream below, and nothing else.
@@ -12832,7 +12839,7 @@ final class VRCFaceTrackingOSC {
             appendOscFloat4(Self.oscLeftRightPitchYawHeader, lPitchVrc, lYawVrc, rPitchVrc, rYawVrc, fd: fd)
         }
         if faceValid && !native && !avatarTakesEyelids {
-            let closedAvg = clamp01((rawWeights[12] + rawWeights[13]) * 0.5)
+            let closedAvg = (closedL + closedR) * 0.5
             appendOscFloat1(Self.oscEyesClosedHeader, closedAvg, fd: fd)
         }
 
@@ -12845,8 +12852,6 @@ final class VRCFaceTrackingOSC {
         setUE(.EyeY, eyeY)
 
         if faceValid {
-            let closedL = clamp01(rawWeights[12] - rawWeights[14] * 0.20)
-            let closedR = clamp01(rawWeights[13] - rawWeights[15] * 0.20)
             let openL = 1 - closedL, openR = 1 - closedR
             let wideL = rawWeights[59], wideR = rawWeights[60]
             let squintL = rawWeights[28], squintR = rawWeights[29]
@@ -12975,7 +12980,7 @@ final class VRCFaceTrackingOSC {
             setUE(.LipPuckerFunnel, max(lipPucker, lipFunnel))
 
             // Tongue (XR_FB_face_tracking2 stock fallback + Rooted Quest Pro CoreML stereo upgrade!)
-            let nativeTongueOut: Float = weightCount >= 70 ? rawWeights[68] : 0
+            let nativeTongueOut: Float = androidTongue ? rawWeights[63] : weightCount >= 70 ? rawWeights[68] : 0
             QuestProTongueTracker.shared.updateNativeTongueOut(nativeTongueOut)
             if let exp = QuestProTongueTracker.shared.latestExpandedTongue() {
                 setUE(.TongueOut, exp.ext)
@@ -12994,6 +12999,26 @@ final class VRCFaceTrackingOSC {
                 setUE(.TongueFlat, exp.flat)
                 setUE(.TongueTwistLeft, exp.twistLeft)
                 setUE(.TongueTwistRight, exp.twistRight)
+            } else if androidTongue {
+                // XR_ANDROID_face_tracking: the tongue out, left, right, up and down, and no
+                // other tongue shape.
+                let left = rawWeights[64], right = rawWeights[65], up = rawWeights[66], down = rawWeights[67]
+                setUE(.TongueOut, nativeTongueOut)
+                setUE(.TongueLongStep1, clamp01(nativeTongueOut * 2.0))
+                setUE(.TongueLongStep2, clamp01(nativeTongueOut * 2.0 - 1.0))
+                setUE(.TongueLeft, left)
+                setUE(.TongueRight, right)
+                setUE(.TongueUp, up)
+                setUE(.TongueDown, down)
+                setUE(.TongueX, clamp11(right - left))
+                setUE(.TongueY, clamp11(up - down))
+                setUE(.TongueFlat, 0)
+                setUE(.TongueCurlUp, 0)
+                setUE(.TongueSquish, 0)
+                setUE(.TongueBendDown, 0)
+                setUE(.TongueRoll, 0)
+                setUE(.TongueTwistLeft, 0)
+                setUE(.TongueTwistRight, 0)
             } else if weightCount >= 70 {
                 let tongueOut = rawWeights[68]
                 setUE(.TongueOut, tongueOut)

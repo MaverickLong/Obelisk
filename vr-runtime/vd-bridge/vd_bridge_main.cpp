@@ -242,6 +242,7 @@ std::string hmd_name(int32_t t)
 		case HmdType::quest_pro: return "Meta Quest Pro";
 		case HmdType::quest3: return "Meta Quest 3";
 		case HmdType::quest3s: return "Meta Quest 3S";
+		case HmdType::galaxy_xr: return "Samsung Galaxy XR";
 	}
 	return "Virtual Desktop Headset";
 }
@@ -1527,6 +1528,7 @@ private:
 	std::string hmd_title = "Virtual Desktop Headset";
 	bool headset_hevc = true;
 	std::atomic<bool> use_annexb{true};
+	std::atomic<int32_t> hmd_type{-1};
 	int current_spacewarp = 0;
 	bool last_ssw_half_rate = false;
 	float ipd = default_ipd_m;
@@ -2519,6 +2521,7 @@ private:
 			became_ready = true;
 			int32_t hmd = int32_t(mobile.number(key_hmd_type).value_or(-1));
 			hmd_title = hmd_name(hmd);
+			hmd_type.store(hmd, std::memory_order_release);
 			ipd = std::clamp(float(mobile.number(key_ipd).value_or(default_ipd_m)), 0.04f, 0.09f);
 			fov = {from_fov_json(mobile.raw(key_fov_left)).value_or(kDefaultFov[0]),
 			       from_fov_json(mobile.raw(key_fov_right)).value_or(kDefaultFov[1])};
@@ -2748,7 +2751,8 @@ private:
 				{
 					const int64_t now = now_ns();
 					if (now - last_face_ns >= 16'000'000 &&
-					    build_face_packet(std::span(out.data(), size_t(n)), face_packet))
+					    build_face_packet(std::span(out.data(), size_t(n)), face_packet,
+					                      android_xr_tongue(hmd_type.load(std::memory_order_acquire))))
 					{
 						last_face_ns = now;
 						ipc.send_frame(TAG_QUEST_MSG_OUT, face_packet);

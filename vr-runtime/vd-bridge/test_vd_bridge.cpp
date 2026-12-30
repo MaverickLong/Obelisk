@@ -279,6 +279,11 @@ void test_face_packet()
 	check(!build_face_packet(std::span(raw).first(4991), packet) && packet.empty(), "discard truncated face state");
 	raw[4632] = 0;
 	check(build_face_packet(raw, packet) && packet[1] == 4, "face without gaze");
+	set(4704 + 4 * 63, .6f);
+	check(build_face_packet(raw, packet, android_xr_tongue(int32_t(HmdType::galaxy_xr))) && packet.size() == 324 &&
+	      packet[1] == 12 && read(44 + 4 * 63) == .6f, "a Galaxy XR's tongue is Android XR's");
+	check(build_face_packet(raw, packet, android_xr_tongue(int32_t(HmdType::quest_pro))) && packet[1] == 4,
+	      "a Quest Pro's tongue is XR_FB_face_tracking2's");
 	printf("[test] VD eyes and 70 face weights to VRmin packet: PASS\n");
 }
 
@@ -807,6 +812,38 @@ void test_e2e_bridge(const char * bridge_path)
 		check(nq_xr.size() == 77, "non-Quest xr array has 77 elements");
 		check(std::abs(nq_xr[54] - 0.5) < 2e-5 and nq_xr[61] == 0.0 and nq_xr[64] == 1.0,
 		      "non-Quest headset applies Touch aim-to-grip conversion");
+	}
+	// A Galaxy XR's face packet says its tongue is Android XR's.
+	{
+		Settings gx_chg;
+		gx_chg.set(key_hmd_type, double(int(HmdType::galaxy_xr)));
+		check(c_ch.send(control_message(Msg::mobile_setting_changed, gx_chg.to_json())), "send Galaxy XR HmdType change");
+		usleep(20'000);
+		TrackingSample gx_ts = ts;
+		gx_ts.frame_index = 4244;
+		auto gx_raw = encode_tracking(gx_ts, frame_data_face);
+		gx_raw[4700] = 1;
+		const float tongue_out = 0.5f;
+		memcpy(gx_raw.data() + 4704 + 4 * 63, &tongue_out, 4);
+		std::vector<uint8_t> gx_comp(size_t(LZ4_compressBound(int(gx_raw.size()))));
+		int gx_csz = LZ4_compress_default((const char *)gx_raw.data(), (char *)gx_comp.data(),
+		                                  int(gx_raw.size()), int(gx_comp.size()));
+		check(gx_csz > 0, "LZ4 compress Galaxy XR tracking");
+		gx_comp.resize(size_t(gx_csz));
+		uint64_t gx_hash = XXH3_64bits(gx_raw.data(), gx_raw.size());
+		std::vector<uint8_t> gx_pkt(frame_data_prefix + gx_comp.size());
+		memcpy(gx_pkt.data(), &gx_csz, 4);
+		memcpy(gx_pkt.data() + 4, &gx_hash, 8);
+		memcpy(gx_pkt.data() + frame_data_prefix, gx_comp.data(), gx_comp.size());
+		check(d_ch.send(gx_pkt), "send Galaxy XR tracking frame");
+		bool gx_face = false;
+		for (int i = 0; i < 6 and not gx_face; ++i)
+		{
+			check(recv_ipc(ipc_fd, ptag, pbody), "recv Galaxy XR tracking");
+			gx_face = ptag == 0x10 and pbody.size() == 324 and pbody[0] == 12;
+		}
+		check(gx_face and pbody[1] == 12 and !memcmp(pbody.data() + 44 + 4 * 63, &tongue_out, 4),
+		      "Galaxy XR face packet carries the Android XR tongue");
 	}
 	// Send OpenXR-style haptic ("amp"/"dur" ms) BEFORE video frame -> verify FrameMetadata.haptic[0]
 	{

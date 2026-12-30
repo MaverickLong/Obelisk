@@ -148,7 +148,21 @@ enum class HmdType : int32_t
 	quest_pro = 400,
 	quest3 = 1000,
 	quest3s = 1001,
+	galaxy_xr = 1100,
 };
+
+// Headsets whose face weights are XR_ANDROID_face_tracking's: weights 63 to 67
+// are the tongue out, left, right, up and down, where XR_FB_face_tracking2 has
+// seven tongue shapes in 63 to 69. The frame does not say which it holds, so
+// add a headset here when it sends the Android XR tongue.
+constexpr bool android_xr_tongue(int32_t hmd_type)
+{
+	switch (HmdType(hmd_type))
+	{
+		case HmdType::galaxy_xr: return true;
+		default: return false;
+	}
+}
 
 enum class Quality : int32_t
 {
