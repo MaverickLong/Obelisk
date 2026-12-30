@@ -2755,8 +2755,9 @@ private:
 						if (face_packet[1] & ~reported_tracking)
 						{
 							reported_tracking |= face_packet[1];
-							fprintf(stderr, "[vd-bridge] Tracking received: eyes=%s face=%s\n",
-							        (reported_tracking & 3) ? "yes" : "no", (reported_tracking & 4) ? "yes" : "no");
+							fprintf(stderr, "[vd-bridge] Tracking received: eyes=%s face=%s tongue=%s\n",
+							        (reported_tracking & 3) ? "yes" : "no", (reported_tracking & 4) ? "yes" : "no",
+							        (reported_tracking & 8) ? "out, left, right, up, down" : (reported_tracking & 4) ? "XR_FB_face_tracking2" : "no");
 						}
 					}
 				}
