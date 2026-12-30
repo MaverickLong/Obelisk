@@ -2049,3 +2049,37 @@ fn x87_reduced_precision_is_enabled_only_for_32_bit_games() {
     assert_eq!(options(&target32, "--x87-reduced-precision"), ["on"]);
     assert!(options(&target64, "--x87-reduced-precision").is_empty());
 }
+
+#[test]
+fn a_prefix_whose_fonts_lead_to_the_mac_s_has_them_bound_in_its_guest() {
+    let (_directory, root) = installation();
+    let install = root.join("install");
+    fs::create_dir_all(&install).unwrap();
+    let executable = install.join("Game.exe");
+    fs::write(&executable, pe()).unwrap();
+    let launched = launch_target(&executable, &[]);
+    let config = linux_config(&root);
+    let bound = format!("{FONTS}={}:ro", wine::fonts::MAC);
+
+    // The guest of a prefix that does not link to the Mac's fonts sees none.
+    assert!(!binds(&config, None).unwrap().contains(FONTS));
+
+    fs::create_dir_all(config.prefix.join("drive_c/windows/Fonts")).unwrap();
+    wine::fonts::furnish(&config.prefix, Path::new(FONTS));
+
+    // The link names the guest's folder, which the engine binds to the Mac's
+    // for the game, and for wineboot and the installers before it.
+    assert_eq!(
+        fs::read_link(config.prefix.join("drive_c/windows/Fonts")).unwrap(),
+        Path::new(FONTS)
+    );
+    let target =
+        wine::target::<Plain>(&config, &game(&install), &launched, HashMap::new(), None).unwrap();
+    assert_eq!(options(&target, "--bind"), [bound.as_str()]);
+    assert!(
+        binds(&config, None)
+            .unwrap()
+            .split(';')
+            .any(|bind| bind == bound)
+    );
+}

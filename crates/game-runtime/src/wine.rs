@@ -21,6 +21,7 @@ use std::{
 
 pub mod backups;
 pub(crate) mod chromium;
+mod fonts;
 pub(crate) mod guard;
 pub(crate) mod linux_engine;
 pub(crate) mod macos;

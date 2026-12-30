@@ -64,6 +64,10 @@ pub(crate) const WORKSHOP: &str = "/opt/workshop";
 const LIBRARIES: &str = "/opt/obelisk";
 /// Where Wine's mscoree looks for the runtime's Wine Mono inside the guest.
 const MONO_GUEST: &str = "/usr/share/wine/mono";
+/// Where the guest sees the Mac's fonts, read-only: a prefix's Fonts folder
+/// links here, since a link to their place on the Mac leads nowhere in a
+/// guest, which sees only the folders bound into it.
+const FONTS: &str = "/opt/fonts";
 /// Records, in a prefix, the Wine Mono version registered in it.
 const MONO_RECORD: &str = ".obelisk-mono";
 /// The library that gives Valve's steamclient the macOS pid of its process.
@@ -577,6 +581,7 @@ impl Adapter for LinuxEngine {
                 fs::write(record, version)?;
             }
         }
+        super::fonts::furnish(&config.prefix, Path::new(FONTS));
         if storefront.additions().steam_client {
             link_steam_client(config)?;
         }
@@ -1259,6 +1264,13 @@ fn rewrite_windows_root(text: &str, from: &str, to: &str) -> String {
     out
 }
 
+/// The Mac's fonts, for a prefix whose Fonts folder leads to them. The guest
+/// of any other prefix sees none of the Mac's.
+fn fonts(config: &Config) -> Option<&'static Path> {
+    let fonts = Path::new(super::fonts::MAC);
+    (super::fonts::linked(&config.prefix, Path::new(FONTS)) && fonts.is_dir()).then_some(fonts)
+}
+
 /// The engine's folders as the guest sees them; a launch adds the game.
 fn binds(config: &Config, install: Option<&Path>) -> Result<String, Error> {
     let variant = variant_of(config);
@@ -1271,6 +1283,9 @@ fn binds(config: &Config, install: Option<&Path>) -> Result<String, Error> {
     ];
     if let Some((mono_dir, _)) = mono(config) {
         binds.push(format!("{MONO_GUEST}={}:ro", mono_dir.display()));
+    }
+    if let Some(fonts) = fonts(config) {
+        binds.push(format!("{FONTS}={}:ro", fonts.display()));
     }
     if let Some(install) = install {
         binds.push(format!("{GAME}={}", install.display()));
@@ -1374,6 +1389,9 @@ impl Guest {
         let mut guest = Self::default();
         if let Some((mono_dir, _)) = mono(config) {
             guest.binds.push((MONO_GUEST, mono_dir));
+        }
+        if let Some(fonts) = fonts(config) {
+            guest.binds.push((FONTS, fonts.to_owned()));
         }
         if !steam_client {
             return guest;
