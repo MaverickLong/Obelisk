@@ -116,7 +116,7 @@ impl Processes {
 
     pub(super) fn allowed_for(&self, game: &Known) -> bool {
         if game.path.is_some()
-            || game.engine.unwrap_or_default() != Engine::Rosetta
+            || game.engine.unwrap_or(super::KNOWN_DEFAULT_ENGINE) != Engine::Rosetta
             || self.rules.len() > MAX_RULES
             || self.rules.is_empty() && !self.requires_support()
         {

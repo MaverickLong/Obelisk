@@ -139,8 +139,8 @@ fn a_game_without_choices_runs_as_its_profile_says() {
 
     let settings = of(library, OTHER, Install::new(nowhere()), None, None).settings;
     assert_eq!(settings, Settings::default());
-    assert_eq!(settings.engine, Engine::Rosetta);
-    assert_eq!(settings.graphics, Graphics::D3DMetal);
+    assert_eq!(settings.engine, Engine::Linux);
+    assert_eq!(settings.graphics, Graphics::Dxmt);
     assert!(settings.options.ray_tracing);
     assert_eq!(settings.render_percent, 100);
 
@@ -182,8 +182,8 @@ fn every_kind_of_choices() -> [Choices; 5] {
     [
         Choices {
             arguments: Some("   ".into()),
-            engine: Some(Engine::Rosetta),
-            graphics: Some(Graphics::D3DMetal),
+            engine: Some(Engine::Linux),
+            graphics: Some(Graphics::Dxmt),
             ray_tracing: Some(true),
             compatibility: false,
             render_percent: Some(100),
@@ -201,7 +201,7 @@ fn every_kind_of_choices() -> [Choices; 5] {
         },
         Choices {
             arguments: Some("-dx11 \"+exec autoexec.cfg\"".into()),
-            graphics: Some(Graphics::Dxmt),
+            graphics: Some(Graphics::D3DMetal),
             ray_tracing: Some(false),
             performance_hud: true,
             ..Choices::default()
@@ -211,8 +211,8 @@ fn every_kind_of_choices() -> [Choices; 5] {
             ..Choices::default()
         },
         Choices {
-            engine: Some(Engine::Linux),
-            graphics: Some(Graphics::Dxmt),
+            engine: Some(Engine::Rosetta),
+            graphics: Some(Graphics::D3DMetal),
             ..Choices::default()
         },
         Choices {
@@ -225,7 +225,7 @@ fn every_kind_of_choices() -> [Choices; 5] {
 
 #[test]
 fn only_what_differs_from_the_profile_is_kept() {
-    let [same, dxmt, padded, linux, _] = every_kind_of_choices();
+    let [same, d3dmetal, padded, rosetta, _] = every_kind_of_choices();
 
     let directory = tempfile::tempdir().unwrap();
     let library = directory.path();
@@ -242,17 +242,17 @@ fn only_what_differs_from_the_profile_is_kept() {
             .exists()
     );
 
-    assert_eq!(chosen(OTHER, dxmt.clone()).choices, dxmt);
+    assert_eq!(chosen(OTHER, d3dmetal.clone()).choices, d3dmetal);
     assert_eq!(
         chosen(OTHER, padded).choices.arguments.as_deref(),
         Some("-dx11")
     );
 
-    // On the Linux engine, DXMT is the default: only the engine is kept.
+    // On Rosetta, D3DMetal is the default: only the engine is kept.
     assert_eq!(
-        chosen(OTHER, linux).choices,
+        chosen(OTHER, rosetta).choices,
         Choices {
-            engine: Some(Engine::Linux),
+            engine: Some(Engine::Rosetta),
             ..Choices::default()
         }
     );
@@ -311,9 +311,8 @@ fn choices_are_kept_per_installation_folder_and_none_leaves_no_file() {
     let install = Path::new("/library/Games/Steam/steam-42-windows");
     let choices = Choices {
         arguments: Some("-windowed".into()),
-        engine: Some(Engine::Linux),
+        engine: Some(Engine::Rosetta),
         ray_tracing: Some(false),
-        render_percent: Some(73),
         ..Choices::default()
     };
 
@@ -332,9 +331,8 @@ fn choices_are_kept_per_installation_folder_and_none_leaves_no_file() {
         serde_json::from_slice::<serde_json::Value>(&fs::read(&file).unwrap()).unwrap(),
         serde_json::json!({
             "arguments": "-windowed",
-            "engine": "Linux",
-            "ray_tracing": false,
-            "render_percent": 73
+            "engine": "Rosetta",
+            "ray_tracing": false
         })
     );
     assert_eq!(
@@ -445,7 +443,13 @@ fn a_render_resolution_the_linux_engine_offers_applies_and_is_kept_but_all_pixel
         let view = chosen(OTHER, linux(percent));
 
         assert_eq!(view.settings.render_percent, percent);
-        assert_eq!(view.choices, linux(percent));
+        assert_eq!(
+            view.choices,
+            Choices {
+                render_percent: Some(percent),
+                ..Choices::default()
+            }
+        );
     }
 
     // A game whose profile names the Linux engine needs no engine choice.
@@ -472,18 +476,18 @@ fn each_engine_keeps_game_mode_off_and_only_off_is_kept_where_the_profile_leaves
 
     let linux = chosen(OTHER, off(Engine::Linux));
     assert!(!linux.settings.game_mode);
-    assert_eq!(linux.choices, off(Engine::Linux));
-
-    let rosetta = chosen(OTHER, off(Engine::Rosetta));
-    assert!(!rosetta.settings.game_mode);
-    // Rosetta is the engine without choices.
+    // Linux is the engine without choices.
     assert_eq!(
-        rosetta.choices,
+        linux.choices,
         Choices {
             game_mode: Some(false),
             ..Choices::default()
         }
     );
+
+    let rosetta = chosen(OTHER, off(Engine::Rosetta));
+    assert!(!rosetta.settings.game_mode);
+    assert_eq!(rosetta.choices, off(Engine::Rosetta));
 
     let on = Choices {
         game_mode: Some(true),
@@ -509,12 +513,25 @@ fn only_the_linux_engine_offers_metalfx_spatial_and_framegen() {
     let linux = chosen(OTHER, on(Engine::Linux));
     assert!(linux.settings.metalfx_spatial);
     assert!(linux.settings.metalfx_framegen);
-    assert_eq!(linux.choices, on(Engine::Linux));
+    assert_eq!(
+        linux.choices,
+        Choices {
+            metalfx_spatial: true,
+            metalfx_framegen: true,
+            ..Choices::default()
+        }
+    );
 
     let rosetta = chosen(OTHER, on(Engine::Rosetta));
     assert!(!rosetta.settings.metalfx_spatial);
     assert!(!rosetta.settings.metalfx_framegen);
-    assert_eq!(rosetta.choices, Choices::default());
+    assert_eq!(
+        rosetta.choices,
+        Choices {
+            engine: Some(Engine::Rosetta),
+            ..Choices::default()
+        }
+    );
 }
 
 #[test]
@@ -530,11 +547,23 @@ fn only_the_linux_engine_offers_voice_processing() {
 
     let linux = chosen(OTHER, on(Engine::Linux));
     assert!(linux.settings.voice_processing);
-    assert_eq!(linux.choices, on(Engine::Linux));
+    assert_eq!(
+        linux.choices,
+        Choices {
+            voice_processing: true,
+            ..Choices::default()
+        }
+    );
 
     let rosetta = chosen(OTHER, on(Engine::Rosetta));
     assert!(!rosetta.settings.voice_processing);
-    assert_eq!(rosetta.choices, Choices::default());
+    assert_eq!(
+        rosetta.choices,
+        Choices {
+            engine: Some(Engine::Rosetta),
+            ..Choices::default()
+        }
+    );
 }
 
 #[test]
@@ -1000,7 +1029,7 @@ fn the_engine_alone_is_the_launch_settings_engine() {
     let library = directory.path().join("library");
     let protected = protected(directory.path());
     for (game, install, engine_without_choice) in [
-        (OTHER, nowhere(), Engine::Rosetta),
+        (OTHER, nowhere(), Engine::Linux),
         (ELDEN_RING, nowhere(), Engine::Linux),
         (ROCKET_LEAGUE, nowhere(), Engine::Linux),
         // Easy Anti-Cheat alone moves only a game the table does not name.
@@ -1077,7 +1106,13 @@ fn only_rosetta_s_wine_renders_in_compatibility_mode_and_only_on_is_kept() {
 
     let off = chosen(OTHER, with(Engine::Rosetta, false));
     assert!(!off.settings.compatibility);
-    assert_eq!(off.choices, Choices::default());
+    assert_eq!(
+        off.choices,
+        Choices {
+            engine: Some(Engine::Rosetta),
+            ..Choices::default()
+        }
+    );
 }
 
 #[test]
@@ -1262,7 +1297,10 @@ fn a_frame_cap_is_kept_as_chosen_and_applies_as_the_screen_allows() {
         Install::new(install),
         None,
         Some(120),
-        capped(60, true),
+        Choices {
+            engine: Some(Engine::Rosetta),
+            ..capped(60, true)
+        },
     )
     .unwrap();
     assert_eq!(view.settings.frame_cap, None);
@@ -1482,10 +1520,10 @@ fn mach9_is_opt_in_and_xbox_keeps_an_engine_with_its_runtime() {
     assert!(!view.arm64_available, "no Mach9 installed in this library");
     assert_eq!(view.settings.engine, Engine::Arm64);
     assert_eq!(view.settings.graphics, Graphics::Dxmt);
-    assert_eq!(view.default_engine, Engine::Rosetta);
+    assert_eq!(view.default_engine, Engine::Linux);
     let xbox = chosen(Game::Xbox { product_id: "42" }, pick);
     assert!(!xbox.arm64_available);
-    assert_eq!(xbox.settings.engine, Engine::Rosetta);
+    assert_eq!(xbox.settings.engine, Engine::Linux);
     assert_eq!(xbox.choices.engine, None);
 }
 

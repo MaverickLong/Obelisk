@@ -1599,16 +1599,27 @@ mod rosetta {
     use super::*;
     use std::path::{Path, PathBuf};
 
-    /// An Epic Windows build with no profile, which runs in Rosetta's Wine.
+    /// An Epic Windows build explicitly set to Rosetta's Wine.
     fn translated_on_windows(root: &Path) -> crate::wine::Installation {
-        let windows = crate::wine::tests::windows_of(
-            &crate::wine::tests::locations(root),
-            crate::profile::Game::Epic {
-                namespace: "ns",
-                app_name: "app",
+        let locations = crate::wine::tests::locations(root);
+        let game = crate::profile::Game::Epic {
+            namespace: "ns",
+            app_name: "app",
+        };
+        let install = root.join("Game");
+        crate::launch_settings::choose(
+            &locations.library,
+            game,
+            crate::wine::Install::new(&install),
+            None,
+            None,
+            crate::launch_settings::Choices {
+                engine: Some(crate::wine::Engine::Rosetta),
+                ..Default::default()
             },
-            &root.join("Game"),
-        );
+        )
+        .unwrap();
+        let windows = crate::wine::tests::windows_of(&locations, game, &install);
         assert!(windows.architecture().translated());
         windows
     }

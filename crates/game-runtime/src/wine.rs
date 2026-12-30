@@ -57,10 +57,9 @@ pub struct Config {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Engine {
     /// Voile's Wine for macOS, under Rosetta.
-    #[default]
     Rosetta,
-    /// Voile's Wine for Linux, which voile-lkd's engine runs natively; for the
-    /// games whose Launch settings name it.
+    /// Voile's Wine for Linux, which voile-lkd's engine runs natively.
+    #[default]
     Linux,
     /// Valve's Proton Experimental (Wine 11.0) built with Obelisk's Voile
     /// drivers, running natively under voile-lkd.

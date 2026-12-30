@@ -10,10 +10,10 @@
 //! keeps the one it was built with. Each entry is checked as it is read, and
 //! one that sets what a profile may not is left out. It names a game by its
 //! storefronts' ids, or by a file of its installation, which finds the game
-//! whatever the storefront. A game it does not name whose installation holds
-//! Easy Anti-Cheat, which refuses Rosetta's Wine, runs on the Linux engine;
-//! every other one runs with the defaults, in Rosetta's Wine with D3DMetal.
-//! The player's launch settings apply over it.
+//! whatever the storefront. A game it does not name runs with the defaults,
+//! on the Linux engine with DXMT (and Easy Anti-Cheat installations
+//! automatically pick up their bootstrapper there as well). The player's
+//! launch settings apply over it.
 use crate::{
     easy_anti_cheat::{self, EasyAntiCheat},
     pe::Program,
@@ -129,11 +129,15 @@ pub(crate) struct Profile {
 
 static NONE: BTreeMap<String, String> = BTreeMap::new();
 
+/// Entries in `profiles.json` that omit `"engine"` were authored for Rosetta's
+/// Wine (including Rosetta-only `hide_avx` and `processes` rules).
+const KNOWN_DEFAULT_ENGINE: Engine = Engine::Rosetta;
+
 impl Default for Profile {
     fn default() -> Self {
         Self {
-            engine: Engine::Rosetta,
-            graphics: Graphics::default_on(Engine::Rosetta),
+            engine: Engine::Linux,
+            graphics: Graphics::default_on(Engine::Linux),
             options: GraphicsOptions::default(),
             executable: None,
             replace_only: None,
@@ -270,7 +274,7 @@ impl Known {
                     && flag.len() > 1
                     && !flag.contains([' ', '\t', '\r', '\n', '='])
             })
-            && (!self.hide_avx || self.engine.unwrap_or_default() == Engine::Rosetta)
+            && (!self.hide_avx || self.engine.unwrap_or(KNOWN_DEFAULT_ENGINE) == Engine::Rosetta)
             && self.path.as_deref().is_none_or(inside)
             && self
                 .minimum_voile
@@ -289,7 +293,7 @@ impl Known {
     }
 
     fn profile(&'static self) -> Profile {
-        let engine = self.engine.unwrap_or_default();
+        let engine = self.engine.unwrap_or(KNOWN_DEFAULT_ENGINE);
         Profile {
             engine,
             graphics: self.graphics.unwrap_or(Graphics::default_on(engine)),

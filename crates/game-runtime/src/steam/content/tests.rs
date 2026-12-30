@@ -226,7 +226,12 @@ async fn a_windows_game_keeps_its_cloud_saves_in_its_wine_prefix_and_a_mac_game_
 
     assert_eq!(
         windows.prefix,
-        Some(fixture.locations.wine_prefixes.join("steam-620-windows"))
+        Some(
+            fixture
+                .locations
+                .wine_prefixes
+                .join("steam-620-windows-linux/prefix")
+        )
     );
     assert_eq!(windows.root, fixture.locations.cloud_archive);
     assert_eq!(windows.home, fixture.locations.home);
@@ -405,6 +410,15 @@ async fn a_launch_hands_its_steam_host_the_installation_as_steams_client_records
             }],
         },
     };
+    receipt
+        .choose_launch_settings(
+            &locations.library,
+            crate::launch_settings::Choices {
+                engine: Some(crate::wine::Engine::Rosetta),
+                ..Default::default()
+            },
+        )
+        .unwrap();
     let handover = Handover {
         windows: receipt.windows(&locations).unwrap(),
         locations,

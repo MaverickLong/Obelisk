@@ -269,6 +269,15 @@ fn a_tropico_script_runs_once_only_when_the_installer_belongs_to_the_game() {
     }
     let install = steam_game(&root);
     let receipt = receipt(&install, 57690, "Tropico 4");
+    receipt
+        .choose_launch_settings(
+            &locations.library,
+            crate::launch_settings::Choices {
+                engine: Some(wine::Engine::Rosetta),
+                ..Default::default()
+            },
+        )
+        .unwrap();
     let windows = receipt.windows(&locations).unwrap().unwrap();
     fs::create_dir_all(windows.prefix()).unwrap();
     fs::write(windows.prefix().join("system.reg"), "").unwrap();
@@ -332,6 +341,15 @@ fn a_windows_launch_readies_the_installation_prefix_and_names_it_once() {
     fs::rename(root.join("library/Games/Steam/game"), &install).unwrap();
 
     let receipt = receipt(&install, 42, "Game");
+    receipt
+        .choose_launch_settings(
+            &locations.library,
+            crate::launch_settings::Choices {
+                engine: Some(wine::Engine::Rosetta),
+                ..Default::default()
+            },
+        )
+        .unwrap();
     let request = crate::steam::prepare(
         &locations,
         &receipt,

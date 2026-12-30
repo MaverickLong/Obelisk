@@ -160,8 +160,8 @@ pub struct Settings {
     pub extra_logging_disabled: bool,
 }
 
-/// How a game no profile names runs without choices: in Rosetta's Wine,
-/// with D3DMetal.
+/// How a game no profile names runs without choices: on the Linux engine,
+/// with DXMT.
 #[cfg(test)]
 impl Default for Settings {
     fn default() -> Self {
@@ -635,6 +635,27 @@ pub struct GraphicsOffer {
 /// VoiceProcessingIO, and their Wine has Neptune's Direct3D alone.
 pub const ENGINES: [EngineOffer; 5] = [
     EngineOffer {
+        engine: Engine::Linux,
+        translator: Translator::Fex,
+        graphics: &[
+            GraphicsOffer {
+                graphics: Graphics::Dxmt,
+                options: &[GraphicsOption::LowLatency, GraphicsOption::FrameCap],
+            },
+            GraphicsOffer {
+                graphics: Graphics::D3DMetal,
+                options: &[GraphicsOption::LowLatency, GraphicsOption::FrameCap],
+            },
+        ],
+        // wsd keeps the desktop at 640x480 pixels or more: on a Retina MacBook, below about 25 gives the same one.
+        lowest_render_percent: Some(1),
+        metalfx: true,
+        voice_processing: true,
+        game_mode: true,
+        compatibility: false,
+        emulate_modes: false,
+    },
+    EngineOffer {
         engine: Engine::Rosetta,
         translator: Translator::Rosetta,
         graphics: &[
@@ -661,27 +682,6 @@ pub const ENGINES: [EngineOffer; 5] = [
         game_mode: true,
         compatibility: true,
         emulate_modes: true,
-    },
-    EngineOffer {
-        engine: Engine::Linux,
-        translator: Translator::Fex,
-        graphics: &[
-            GraphicsOffer {
-                graphics: Graphics::Dxmt,
-                options: &[GraphicsOption::LowLatency, GraphicsOption::FrameCap],
-            },
-            GraphicsOffer {
-                graphics: Graphics::D3DMetal,
-                options: &[GraphicsOption::LowLatency, GraphicsOption::FrameCap],
-            },
-        ],
-        // wsd keeps the desktop at 640x480 pixels or more: on a Retina MacBook, below about 25 gives the same one.
-        lowest_render_percent: Some(1),
-        metalfx: true,
-        voice_processing: true,
-        game_mode: true,
-        compatibility: false,
-        emulate_modes: false,
     },
     EngineOffer {
         engine: Engine::ProtonExperimental,

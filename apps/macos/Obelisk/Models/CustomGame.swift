@@ -43,8 +43,8 @@ struct CustomGame: Identifiable, Codable, Equatable, Sendable {
          isInstaller: Bool = false,
          winePrefixPath: String? = nil,
          runnerPath: String? = nil,
-         engine: LaunchEngine = .rosetta,
-         graphics: LaunchGraphics = .d3dMetal,
+         engine: LaunchEngine = .linux,
+         graphics: LaunchGraphics = .dxmt,
          rayTracing: Bool = true,
          performanceHud: Bool = false,
          renderPercent: UInt32 = 100,
@@ -91,8 +91,8 @@ struct CustomGame: Identifiable, Codable, Equatable, Sendable {
         isInstaller = try c.decodeIfPresent(Bool.self, forKey: .isInstaller) ?? false
         winePrefixPath = try c.decodeIfPresent(String.self, forKey: .winePrefixPath)
         runnerPath = try c.decodeIfPresent(String.self, forKey: .runnerPath)
-        engine = try c.decodeIfPresent(LaunchEngine.self, forKey: .engine) ?? .rosetta
-        graphics = try c.decodeIfPresent(LaunchGraphics.self, forKey: .graphics) ?? .d3dMetal
+        engine = try c.decodeIfPresent(LaunchEngine.self, forKey: .engine) ?? .linux
+        graphics = try c.decodeIfPresent(LaunchGraphics.self, forKey: .graphics) ?? .dxmt
         rayTracing = try c.decodeIfPresent(Bool.self, forKey: .rayTracing) ?? true
         performanceHud = try c.decodeIfPresent(Bool.self, forKey: .performanceHud) ?? false
         renderPercent = try c.decodeIfPresent(UInt32.self, forKey: .renderPercent) ?? 100

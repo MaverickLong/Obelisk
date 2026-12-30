@@ -250,7 +250,7 @@ async fn only_a_windows_build_runs_in_its_own_prefix() {
             fixture
                 .locations
                 .wine_prefixes
-                .join("gog-1207658924-windows")
+                .join("gog-1207658924-windows-linux/prefix")
                 .as_path()
         )
     );

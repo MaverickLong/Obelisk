@@ -553,14 +553,14 @@ final class DeveloperModals {
     /// What Rust offers a Windows game, `choices` applied.
     nonisolated static func launchSettings(_ choices: LaunchChoices = LaunchChoices()) -> LaunchSettings {
         let engines = [
+            LaunchEngineOffer(engine: .linux, translator: .fex, defaultGraphics: .dxmt,
+                              graphics: [LaunchGraphicsOffer(graphics: .dxmt, options: [.lowLatency, .frameCap])],
+                              lowestRenderPercent: 1, metalfx: true, voiceProcessing: true, gameMode: true),
             LaunchEngineOffer(engine: .rosetta, translator: .rosetta, defaultGraphics: .d3dMetal, graphics: [
                 LaunchGraphicsOffer(graphics: .d3dMetal, options: [.rayTracing, .frameCap]),
                 LaunchGraphicsOffer(graphics: .dxmt, options: [.metalFxSpatial, .lowLatency, .frameCap]),
             ], lowestRenderPercent: nil, metalfx: false, voiceProcessing: false, gameMode: true,
                compatibility: true, emulateModes: true),
-            LaunchEngineOffer(engine: .linux, translator: .fex, defaultGraphics: .dxmt,
-                              graphics: [LaunchGraphicsOffer(graphics: .dxmt, options: [.lowLatency, .frameCap])],
-                              lowestRenderPercent: 1, metalfx: true, voiceProcessing: true, gameMode: true),
             LaunchEngineOffer(engine: .protonExperimental, translator: .fex, defaultGraphics: .dxmt,
                               graphics: [LaunchGraphicsOffer(graphics: .dxmt, options: [.lowLatency, .frameCap])],
                               lowestRenderPercent: 1, metalfx: true, voiceProcessing: true, gameMode: true),
@@ -568,7 +568,7 @@ final class DeveloperModals {
                               graphics: [LaunchGraphicsOffer(graphics: .dxmt, options: [.lowLatency, .frameCap])],
                               lowestRenderPercent: 1, metalfx: true, voiceProcessing: true, gameMode: true),
         ]
-        let engine = choices.engine ?? .rosetta
+        let engine = choices.engine ?? .linux
         let offer = engines.first { $0.engine == engine } ?? engines[0]
         let graphics = choices.graphics.flatMap { chosen in offer.graphics.contains { $0.graphics == chosen } ? chosen : nil }
             ?? offer.defaultGraphics
@@ -591,7 +591,7 @@ final class DeveloperModals {
                               frameCap: options.contains(.frameCap)
                                   ? choices.frameCap.map { $0 == FrameCap.display ? 120 : $0 } : nil,
                               vrMode: choices.vrMode ?? .off,
-                              choices: choices, defaultEngine: .rosetta, engines: engines)
+                              choices: choices, defaultEngine: .linux, engines: engines)
     }
 
     func achievements(_ fetch: @escaping @MainActor @Sendable () async throws -> [GameAchievement]) {

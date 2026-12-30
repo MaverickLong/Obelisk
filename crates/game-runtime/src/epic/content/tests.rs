@@ -301,7 +301,12 @@ async fn a_windows_build_keeps_its_saves_in_its_wine_prefix_and_a_mac_build_has_
 
     assert_eq!(
         windows.prefix,
-        Some(fixture.locations.wine_prefixes.join("epic-hash-Windows"))
+        Some(
+            fixture
+                .locations
+                .wine_prefixes
+                .join("epic-hash-Windows-linux/prefix")
+        )
     );
     assert_eq!(windows.catalog_item_id, "catalog");
     assert_eq!(windows.language, "fr");

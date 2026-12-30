@@ -380,7 +380,13 @@ async fn repairing_an_installed_release_replaces_only_the_lost_linux_libraries()
     fs::write(folder.join("keep"), "in use").unwrap();
     assert_eq!(standing(&root, linux), Standing::Missing);
     assert_eq!(
-        standing(&root, Some(Requirement::default())),
+        standing(
+            &root,
+            Some(Requirement {
+                engine: Engine::Rosetta,
+                minimum: None,
+            })
+        ),
         Standing::Current
     );
     assert_eq!(

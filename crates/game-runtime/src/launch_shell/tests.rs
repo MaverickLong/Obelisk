@@ -975,6 +975,15 @@ pub(crate) async fn a_windows_launch_readies_its_prefix_before_it_asks_for_a_cre
     let library = L::bundled();
     library.install_voile();
     let receipt = library.receipt(Platform::Windows);
+    receipt
+        .choose_launch_settings(
+            &library.locations().library,
+            crate::launch_settings::Choices {
+                engine: Some(crate::wine::Engine::Rosetta),
+                ..Default::default()
+            },
+        )
+        .unwrap();
     let prerequisite = library.complete_windows_build(&pe());
     let sessions = ready_sessions::<L>().await;
     let admission = sessions.admit(L::game(), L::account()).unwrap();
@@ -1017,6 +1026,7 @@ pub(crate) async fn a_windows_launch_readies_its_prefix_before_it_asks_for_a_cre
     )
     .settings;
     settings.capture_host_overrides();
+    settings.extra_logging_disabled = crate::wine::extra_logging_disabled(&locations.library);
     assert_eq!(
         handed.request["wine"],
         json!({
@@ -1033,6 +1043,15 @@ pub(crate) async fn a_windows_launch_stops_at_the_first_thing_its_prefix_lacks_b
 >() {
     let library = L::bundled();
     let receipt = library.receipt(Platform::Windows);
+    receipt
+        .choose_launch_settings(
+            &library.locations().library,
+            crate::launch_settings::Choices {
+                engine: Some(crate::wine::Engine::Rosetta),
+                ..Default::default()
+            },
+        )
+        .unwrap();
     let sessions = ready_sessions::<L>().await;
     let launch = || async {
         let admission = sessions.admit(L::game(), L::account()).unwrap();
@@ -1075,6 +1094,15 @@ pub(crate) async fn a_refused_credential_ends_a_windows_launch_after_its_prefix_
     let library = L::bundled();
     library.install_voile();
     let receipt = library.receipt(Platform::Windows);
+    receipt
+        .choose_launch_settings(
+            &library.locations().library,
+            crate::launch_settings::Choices {
+                engine: Some(crate::wine::Engine::Rosetta),
+                ..Default::default()
+            },
+        )
+        .unwrap();
     library.complete_windows_build(&pe());
     let shown = library.refuse_credential();
     let sessions = ready_sessions::<L>().await;

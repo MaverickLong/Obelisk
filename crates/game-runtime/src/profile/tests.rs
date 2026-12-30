@@ -52,7 +52,7 @@ fn rocket_league_fall_guys_and_elden_ring_run_on_the_linux_engine_and_nothing_el
         },
     ] {
         assert_eq!(by_id(other), Profile::default(), "{other:?}");
-        assert_eq!(by_id(other).engine, Engine::Rosetta);
+        assert_eq!(by_id(other).engine, Engine::Linux);
     }
 }
 
@@ -63,7 +63,7 @@ fn elden_ring_renders_through_d3dmetal_rocket_league_through_dxmt_and_others_thr
         Graphics::D3DMetal
     );
     assert_eq!(by_id(ROCKET_LEAGUE).graphics, Graphics::Dxmt);
-    assert_eq!(Profile::default().graphics, Graphics::D3DMetal);
+    assert_eq!(Profile::default().graphics, Graphics::Dxmt);
     assert_eq!(Profile::default().options, GraphicsOptions::default());
 }
 
@@ -89,8 +89,8 @@ fn games_that_call_visual_cpp_stubs_prefer_only_the_affected_native_library() {
         let profile = by_id(Game::Steam { app_id });
         assert_eq!(profile.dll_overrides.len(), 1, "{app_id}");
         assert_eq!(profile.dll_overrides[library], "n,b", "{app_id}");
-        assert_eq!(profile.engine, Profile::default().engine);
-        assert_eq!(profile.graphics, Profile::default().graphics);
+        assert_eq!(profile.engine, Engine::Rosetta);
+        assert_eq!(profile.graphics, Graphics::default_on(Engine::Rosetta));
     }
 }
 
@@ -425,7 +425,7 @@ fn the_engine_alone_is_the_profile_s_and_only_an_untabled_installation_is_search
     assert_eq!(engine(other, &protected), of(other, &protected).engine);
     let bare = directory.path().join("bare");
     std::fs::create_dir(&bare).unwrap();
-    assert_eq!(engine(other, &bare), Engine::Rosetta);
+    assert_eq!(engine(other, &bare), Engine::Linux);
     // The table wins over the installation's Easy Anti-Cheat.
     assert_eq!(engine(fallout_4, &protected), Engine::Rosetta);
     assert_eq!(
@@ -582,6 +582,7 @@ fn steam_defaults_do_not_match_another_store_or_a_similarly_named_program() {
         assert_eq!(
             by_id(Game::Steam { app_id }),
             Profile {
+                engine: Engine::Rosetta,
                 graphics: Graphics::Dxmt,
                 ..Profile::default()
             }

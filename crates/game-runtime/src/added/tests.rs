@@ -348,7 +348,10 @@ async fn two_programs_in_one_folder_keep_their_own_prefix_and_launch_settings() 
         .installation(&library.locations)
         .unwrap();
     let prefixes = &library.locations.wine_prefixes;
-    assert_eq!(installation.prefix(), prefixes.join(game.install_name()));
+    assert_eq!(
+        installation.prefix(),
+        prefixes.join(format!("{}-linux/prefix", game.install_name()))
+    );
 }
 
 #[tokio::test]

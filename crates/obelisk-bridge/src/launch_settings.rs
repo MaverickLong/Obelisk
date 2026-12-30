@@ -398,8 +398,8 @@ mod tests {
         view.arm64_available = true;
         let settings = LaunchSettings::from(view);
 
-        assert_eq!(settings.engine, LaunchEngine::Rosetta);
-        assert_eq!(settings.graphics, LaunchGraphics::D3dMetal);
+        assert_eq!(settings.engine, LaunchEngine::Linux);
+        assert_eq!(settings.graphics, LaunchGraphics::Dxmt);
         assert!(settings.ray_tracing);
         assert_eq!(settings.render_percent, 100);
         assert!(!settings.performance_hud);
@@ -413,14 +413,14 @@ mod tests {
             engines,
             [
                 (
-                    LaunchEngine::Rosetta,
-                    LaunchTranslator::Rosetta,
-                    LaunchGraphics::D3dMetal
-                ),
-                (
                     LaunchEngine::Linux,
                     LaunchTranslator::Fex,
                     LaunchGraphics::Dxmt
+                ),
+                (
+                    LaunchEngine::Rosetta,
+                    LaunchTranslator::Rosetta,
+                    LaunchGraphics::D3dMetal
                 ),
                 (
                     LaunchEngine::ProtonExperimental,
@@ -440,7 +440,7 @@ mod tests {
             ]
         );
         assert_eq!(
-            settings.engines[0].graphics[0].options,
+            settings.engines[1].graphics[0].options,
             [
                 LaunchGraphicsOption::RayTracing,
                 LaunchGraphicsOption::DlssMetalFx,
@@ -452,7 +452,7 @@ mod tests {
             .iter()
             .map(|offer| offer.lowest_render_percent)
             .collect();
-        assert_eq!(lowest, [None, Some(1), Some(1), Some(1), None]);
+        assert_eq!(lowest, [Some(1), None, Some(1), Some(1), None]);
     }
 
     /// The settings `choices` give a game without a profile, kept in an
@@ -479,14 +479,14 @@ mod tests {
             ..LaunchChoices::default()
         };
 
-        let rosetta = chosen(with(None));
+        let rosetta = chosen(with(Some(LaunchEngine::Rosetta)));
         assert!(rosetta.compatibility);
         assert!(rosetta.choices.compatibility);
-        assert!(rosetta.engines[0].compatibility);
-        let linux = chosen(with(Some(LaunchEngine::Linux)));
+        assert!(rosetta.engines[1].compatibility);
+        let linux = chosen(with(None));
         assert!(!linux.compatibility);
         assert!(!linux.choices.compatibility);
-        assert!(!linux.engines[1].compatibility);
+        assert!(!linux.engines[0].compatibility);
     }
 
     #[test]
@@ -502,7 +502,7 @@ mod tests {
         assert!(dxmt.metalfx_spatial);
         assert!(dxmt.choices.metalfx_spatial);
         assert_eq!(
-            dxmt.engines[0].graphics[1].options,
+            dxmt.engines[1].graphics[1].options,
             [
                 LaunchGraphicsOption::MetalFxSpatial,
                 LaunchGraphicsOption::LowLatency,
@@ -516,6 +516,7 @@ mod tests {
     #[test]
     fn emulated_display_modes_cross_both_ways_on_rosetta_alone() {
         let settings = chosen(LaunchChoices {
+            engine: Some(LaunchEngine::Rosetta),
             emulate_modes: true,
             ..LaunchChoices::default()
         });
@@ -527,7 +528,7 @@ mod tests {
             .iter()
             .map(|offer| offer.emulate_modes)
             .collect();
-        assert_eq!(offered, [true, false, false, false]);
+        assert_eq!(offered, [false, true, false, false]);
     }
 
     #[test]
@@ -552,7 +553,7 @@ mod tests {
         assert!(settings.low_latency);
         assert!(settings.choices.low_latency);
         assert_eq!(
-            settings.engines[1].graphics[0].options,
+            settings.engines[0].graphics[0].options,
             [
                 LaunchGraphicsOption::LowLatency,
                 LaunchGraphicsOption::FrameCap
@@ -615,6 +616,7 @@ mod tests {
             ..LaunchChoices::default()
         });
         let rosetta = choose(LaunchChoices {
+            engine: Some(LaunchEngine::Rosetta),
             render_percent: Some(50),
             metalfx_spatial: true,
             metalfx_framegen: true,
@@ -634,6 +636,12 @@ mod tests {
         assert!(!rosetta.metalfx_spatial);
         assert!(!rosetta.metalfx_framegen);
         assert!(!rosetta.voice_processing);
-        assert_eq!(rosetta.choices, LaunchChoices::default());
+        assert_eq!(
+            rosetta.choices,
+            LaunchChoices {
+                engine: Some(LaunchEngine::Rosetta),
+                ..LaunchChoices::default()
+            }
+        );
     }
 }

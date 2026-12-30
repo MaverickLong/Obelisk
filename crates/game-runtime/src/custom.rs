@@ -259,23 +259,19 @@ pub fn find_prefix_shortcuts(prefix: &Path, engine: Engine) -> Vec<CustomPrefixS
         .collect()
 }
 
-/// Recommends the optimal launch engine: Linux engine for ELF binaries, Rosetta for Windows PE binaries.
-pub fn recommended_engine(executable: &Path) -> Engine {
-    if is_linux_binary(executable) {
-        Engine::Linux
-    } else {
-        Engine::Rosetta
-    }
+/// Recommends the optimal launch engine: Wine Linux for both Windows PE and Linux ELF binaries.
+pub fn recommended_engine(_executable: &Path) -> Engine {
+    Engine::Linux
 }
 
 /// Inspects the PE headers of the target executable and recommends the optimal graphics backend.
-/// DirectX 12 games receive D3DMetal (GPTK 4), while DirectX 11/10/9 titles and Linux binaries receive DXMT.
+/// DirectX 12-only games receive D3DMetal, while DirectX 11/10/9 titles and Linux binaries receive DXMT.
 pub fn recommended_graphics(executable: &Path) -> Graphics {
     if is_linux_binary(executable) {
         return Graphics::Dxmt;
     }
     let program = pe::Program::open(executable);
-    Graphics::default_for(Engine::Rosetta, program.as_ref())
+    Graphics::default_for(Engine::Linux, program.as_ref())
 }
 
 /// Launches a custom Windows or Linux executable using Wine, voile-lkd, or a custom runner.

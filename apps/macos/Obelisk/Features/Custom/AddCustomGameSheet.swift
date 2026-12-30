@@ -41,8 +41,8 @@ struct AddCustomGameSheet: View {
         _customBannerPath = State(initialValue: editingGame?.customBannerPath)
         _winePrefixPath = State(initialValue: editingGame?.winePrefixPath ?? "")
         _runnerPath = State(initialValue: editingGame?.runnerPath ?? "")
-        _engine = State(initialValue: editingGame?.engine ?? .rosetta)
-        _graphics = State(initialValue: editingGame?.graphics ?? .d3dMetal)
+        _engine = State(initialValue: editingGame?.engine ?? .linux)
+        _graphics = State(initialValue: editingGame?.graphics ?? .dxmt)
         _rayTracing = State(initialValue: editingGame?.rayTracing ?? true)
         _performanceHud = State(initialValue: editingGame?.performanceHud ?? false)
         _renderPercent = State(initialValue: min(100, max(25, editingGame?.renderPercent ?? 100)))
@@ -638,8 +638,8 @@ struct AddCustomGameSheet: View {
                 engine = .linux
                 graphics = .dxmt
             } else if inspected.isPackage {
-                engine = .rosetta
-                graphics = .d3dMetal
+                engine = .linux
+                graphics = .dxmt
             } else {
                 engine = recommendedEngineBackend(executablePath: url.path)
                 graphics = recommendedGraphicsBackend(executablePath: url.path)

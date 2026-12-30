@@ -81,7 +81,11 @@ pub(crate) fn config(root: &Path) -> Config {
         runtime: root.join("runtime"),
         prefix: root.join("prefix"),
         log: root.join("logs/wine-game.log"),
-        settings: Settings::default(),
+        settings: Settings {
+            engine: Engine::Rosetta,
+            graphics: Graphics::D3DMetal,
+            ..Settings::default()
+        },
     }
 }
 
@@ -682,7 +686,21 @@ fn each_storefront_s_game_is_readied_in_its_prefix_and_logs_into_its_store_s_dia
                 programs: vec![(install.join("setup.exe"), "/quiet".into())],
             }],
         };
-        let windows = windows_of(&locations, game, &install);
+        let windows = {
+            crate::launch_settings::choose(
+                &locations.library,
+                game,
+                Install::new(&install),
+                None,
+                None,
+                crate::launch_settings::Choices {
+                    engine: Some(Engine::Rosetta),
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+            windows_of(&locations, game, &install)
+        };
 
         let config = windows
             .ready(
@@ -768,7 +786,9 @@ fn the_program_a_profile_names_instead_is_the_one_readied_and_the_one_started() 
         Err(Error::NotExecutable)
     ));
     assert!(calls(&locations.wine_prefixes).is_empty());
-    assert!(!other.prefix().exists());
+    // `other` shares Rocket League's Linux engine prefix path since Linux is the
+    // default engine and Rocket League already created that prefix above.
+    assert_eq!(other.prefix(), windows.prefix());
 }
 
 #[test]
@@ -1403,6 +1423,8 @@ fn the_game_s_log_starts_with_how_obelisk_runs_it_and_only_the_player_s_argument
     let (_directory, root) = installation();
     let config = Config {
         settings: Settings {
+            engine: Engine::Rosetta,
+            graphics: Graphics::D3DMetal,
             options: GraphicsOptions { ray_tracing: false },
             profile_arguments: vec!["-secret".into()],
             arguments: vec!["-dx11".into(), "+exec auto exec.cfg".into(), String::new()],
@@ -1465,11 +1487,11 @@ fn the_game_s_log_names_a_render_resolution_below_all_pixels() {
 
     assert_eq!(
         with(100).log_header(),
-        "obelisk: engine=wine-linux graphics=d3dmetal voile=development\n"
+        "obelisk: engine=wine-linux graphics=dxmt voile=development\n"
     );
     assert_eq!(
         with(50).log_header(),
-        "obelisk: engine=wine-linux graphics=d3dmetal render_percent=50 voile=development\n"
+        "obelisk: engine=wine-linux graphics=dxmt render_percent=50 voile=development\n"
     );
 }
 
@@ -1481,7 +1503,7 @@ fn the_game_s_log_names_game_mode_kept_off() {
 
     assert_eq!(
         linux.log_header(),
-        "obelisk: engine=wine-linux graphics=d3dmetal game_mode=off voile=development\n"
+        "obelisk: engine=wine-linux graphics=dxmt game_mode=off voile=development\n"
     );
 }
 
@@ -1529,12 +1551,17 @@ fn game_specific_cpu_graphics_and_library_defaults_are_separate_launch_environme
     let (install, _) = game(&root);
     let mut config = config(&root);
     let mut launch = |app_id| {
-        config.settings = windows_of(
+        let mut settings = windows_of(
             &locations(&root),
             crate::profile::Game::Steam { app_id },
             &install,
         )
         .settings;
+        if app_id == 42 {
+            settings.engine = Engine::Rosetta;
+            settings.graphics = Graphics::D3DMetal;
+        }
+        config.settings = settings;
         environment(&config)
     };
     let standard = launch(42);
@@ -1570,6 +1597,8 @@ fn a_profile_replaces_obelisk_s_own_variables_on_rosetta_s_wine_and_opens_the_lo
     let (_directory, root) = installation();
     let config = Config {
         settings: Settings {
+            engine: Engine::Rosetta,
+            graphics: Graphics::D3DMetal,
             variables: BTreeMap::from([
                 ("ROSETTA_ADVERTISE_AVX".to_owned(), String::new()),
                 ("WINENCPU".to_owned(), "10".to_owned()),
@@ -1876,7 +1905,8 @@ fn a_windows_installation_runs_in_the_prefix_named_after_its_folder_whatever_the
         let folder = Path::new(install).file_name().unwrap();
         assert_eq!(
             windows.prefix(),
-            Path::new("/library/Prefixes").join(folder)
+            Path::new("/library/Prefixes")
+                .join(format!("{}-linux/prefix", folder.to_string_lossy()))
         );
     }
     let root = Path::new("/");
@@ -1915,7 +1945,11 @@ fn each_engine_keeps_its_prefix_of_an_installation_where_its_launch_runs() {
             .unwrap(),
         Path::new("/library/Prefixes/steam-42-windows-linux/prefix")
     );
-    for (game, engine) in [(OTHER, Engine::Rosetta), (ELDEN_RING, Engine::Linux)] {
+    for (game, engine) in [
+        (OTHER, Engine::Linux),
+        (crate::profile::Game::Steam { app_id: 962130 }, Engine::Rosetta),
+        (ELDEN_RING, Engine::Linux),
+    ] {
         assert_eq!(
             windows_of(&locations, game, install).prefix(),
             engine.prefix(prefixes, Install::new(install)).unwrap(),
@@ -2123,7 +2157,7 @@ fn a_game_whose_profile_names_the_linux_engine_runs_there_in_its_own_prefix_with
     let other = windows_of(&locations, OTHER, &install);
     assert_eq!(
         other.prefix(),
-        library.join("Prefixes/steam-1245620-windows")
+        library.join("Prefixes/steam-1245620-windows-linux/prefix")
     );
     // Its launch waits for the Voile release its profile names.
     let rocket_league = crate::profile::Game::Steam { app_id: 252950 };
@@ -2898,7 +2932,11 @@ fn epic_parent_preserves_the_checked_program_and_its_arguments_and_directory() {
             .environment
             .contains_key("WINE_OBELISK_AGILITY")
     );
-    config.settings = Settings::default();
+    config.settings = Settings {
+        engine: Engine::Rosetta,
+        graphics: Graphics::D3DMetal,
+        ..Settings::default()
+    };
     let unchanged = start(&config, &launch).unwrap();
     assert_eq!(unchanged.arguments[0], program.to_string_lossy());
     assert!(!unchanged.environment.contains_key("WINE_OBELISK_PROCESSES"));

@@ -133,15 +133,13 @@ fn installed<S: Storefront>(
     fs::create_dir_all(install).unwrap();
     fs::write(install.join("Game.exe"), pe()).unwrap();
     let runtime = runtime_for(locations, install, engine);
-    if engine == Engine::Linux {
-        let choices = Choices {
-            engine: Some(Engine::Linux),
-            ..Choices::default()
-        };
-        receipt
-            .choose_launch_settings(&locations.library, choices)
-            .unwrap();
-    }
+    let choices = Choices {
+        engine: Some(engine),
+        ..Choices::default()
+    };
+    receipt
+        .choose_launch_settings(&locations.library, choices)
+        .unwrap();
     runtime
 }
 
