@@ -1099,6 +1099,115 @@ void test_eaddrinuse_graceful(const char * bridge_path)
 	printf("[test] EADDRINUSE graceful error reporting: PASS\n");
 }
 
+// The codec a bridge that prefers HEVC negotiates with a client of `hmd_type` that reports `features`.
+VideoCodec negotiated_codec(const char * bridge_path, int32_t hmd_type, uint32_t features)
+{
+	int ipc_listen = ::socket(AF_INET, SOCK_STREAM, 0);
+	fcntl(ipc_listen, F_SETFD, FD_CLOEXEC);
+	int one = 1;
+	setsockopt(ipc_listen, SOL_SOCKET, SO_REUSEADDR, &one, sizeof one);
+	sockaddr_in a{};
+	a.sin_family = AF_INET;
+	a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+	check(::bind(ipc_listen, (sockaddr *)&a, sizeof a) == 0 and ::listen(ipc_listen, 1) == 0, "listen ipc codec");
+	socklen_t alen = sizeof a;
+	::getsockname(ipc_listen, (sockaddr *)&a, &alen);
+
+	uint16_t p_ctrl = pick_free_tcp(), p_data = pick_free_tcp(), p_vid = pick_free_tcp(), p_aud = pick_free_tcp();
+	char s_ipc[16], s_ctrl[16], s_data[16], s_vid[16], s_aud[16], s_disc[16];
+	snprintf(s_ipc, sizeof s_ipc, "%u", ntohs(a.sin_port));
+	snprintf(s_ctrl, sizeof s_ctrl, "%u", p_ctrl);
+	snprintf(s_data, sizeof s_data, "%u", p_data);
+	snprintf(s_vid, sizeof s_vid, "%u", p_vid);
+	snprintf(s_aud, sizeof s_aud, "%u", p_aud);
+	snprintf(s_disc, sizeof s_disc, "%u", pick_free_udp());
+
+	std::string acct = "/tmp/test_vd_codec_accts_" + std::to_string(getpid());
+	::unlink(acct.c_str());
+	const char * argv[] = {
+	        bridge_path,
+	        "--ipc-port", s_ipc,
+	        "--codec", "hevc",
+	        "--pair",
+	        "--no-encrypt",
+	        "--control-port", s_ctrl,
+	        "--data-port", s_data,
+	        "--video-port", s_vid,
+	        "--audio-port", s_aud,
+	        "--discovery-port", s_disc,
+	        "--streamer-app", "/nonexistent",
+	        "--accounts-file", acct.c_str(),
+	        nullptr,
+	};
+	pid_t pid = -1;
+	check(posix_spawn(&pid, bridge_path, nullptr, nullptr, const_cast<char * const *>(argv), environ) == 0, "spawn codec bridge");
+	int ipc_fd = ::accept(ipc_listen, nullptr, nullptr);
+	check(ipc_fd >= 0, "accept ipc codec");
+	::close(ipc_listen);
+	auto wait_status = [&](const char * status) {
+		for (int i = 0; i < 10; ++i)
+		{
+			uint8_t tag = 0;
+			std::vector<uint8_t> body;
+			check(recv_ipc(ipc_fd, tag, body), status);
+			if (tag == 0x11 and std::string(body.begin(), body.end()).find(status) != std::string::npos)
+				return;
+		}
+		check(false, status);
+	};
+	wait_status("\"listening\"");
+
+	VideoFormat vf{};
+	{
+		int c_fd = connect_tcp("127.0.0.1", p_ctrl);
+		int v_fd = connect_tcp("127.0.0.1", p_vid);
+		int a_fd = connect_tcp("127.0.0.1", p_aud);
+		int d_fd = connect_tcp("127.0.0.1", p_data);
+		check(c_fd >= 0 and v_fd >= 0 and a_fd >= 0 and d_fd >= 0, "dial codec bridge");
+		Channel c_ch(c_fd), v_ch(v_fd), a_ch(a_fd), d_ch(d_fd);
+		uint8_t probe[4];
+		check(d_ch.read_exact(probe, 4, 2000), "read codec bandwidth probe");
+
+		Settings mobile, user;
+		mobile.set(key_hmd_type, double(hmd_type));
+		mobile.set(key_ipd, 0.064);
+		mobile.set(key_features, double(features));
+		mobile.set(key_annexb, true);
+		user.set(key_framerate, 72);
+		check(c_ch.send(control_message(Msg::reload_mobile_settings, mobile.to_json())), "send codec mobile settings");
+		check(c_ch.send(control_message(Msg::reload_user_settings, user.to_json())), "send codec user settings");
+		wait_status("\"connected\"");
+
+		uint8_t vf_tag = 0;
+		check(v_ch.read_exact(&vf_tag, 1, 2000) and vf_tag == tag_video_format, "codec video format tag");
+		check(v_ch.read_exact(&vf, sizeof vf, 2000), "codec video format struct");
+	}
+	::close(ipc_fd);
+	int st = 0;
+	waitpid(pid, &st, 0);
+	::unlink(acct.c_str());
+	check(WIFEXITED(st) and WEXITSTATUS(st) == 0, "codec bridge exited cleanly on IPC close");
+	return vf.codec;
+}
+
+void test_hevc_availability_e2e(const char * bridge_path)
+{
+	// Virtual Desktop numbers phones, tablets and TVs below the first headset. Only those say
+	// through feature_hevc whether they decode HEVC: every headset does, whether or not it sets the bit.
+	check(not client_decodes_hevc(30, 0) and client_decodes_hevc(30, feature_hevc) and
+	      client_decodes_hevc(int32_t(HmdType::quest), 0) and not client_decodes_hevc(-1, feature_av1),
+	      "only clients below the first headset need the HEVC feature bit");
+
+	const int32_t galaxy_xr = 1100, android_phone = 30;
+	check(negotiated_codec(bridge_path, galaxy_xr, feature_hand_tracking | feature_eye_tracking) == VideoCodec::hevc,
+	      "a headset that leaves the HEVC feature bit clear still gets HEVC");
+	check(negotiated_codec(bridge_path, android_phone, 0) == VideoCodec::h264,
+	      "a phone without the HEVC feature bit falls back to H.264");
+	check(negotiated_codec(bridge_path, android_phone, feature_hevc) == VideoCodec::hevc,
+	      "a phone with the HEVC feature bit gets HEVC");
+	printf("[test] HEVC availability by client type and feature bit E2E: PASS\n");
+}
+
 void test_stick_scroll()
 {
 	DesktopStickScroll scroll;
@@ -1478,6 +1587,7 @@ int main(int argc, char ** argv)
 	{
 		test_e2e_bridge(argv[1]);
 		test_desktop_and_switching_e2e(argv[1]);
+		test_hevc_availability_e2e(argv[1]);
 		test_eaddrinuse_graceful(argv[1]);
 	}
 	return 0;

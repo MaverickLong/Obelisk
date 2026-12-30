@@ -2524,7 +2524,7 @@ private:
 			       from_fov_json(mobile.raw(key_fov_right)).value_or(kDefaultFov[1])};
 			fov_ports = {to_fov_port(fov[0]), to_fov_port(fov[1])};
 			auto features = mobile.number(key_features);
-			headset_hevc = not features or (uint32_t(*features) & feature_hevc);
+			headset_hevc = not features or client_decodes_hevc(hmd, uint32_t(*features));
 			use_annexb.store(mobile.boolean(key_annexb).value_or(true), std::memory_order_release);
 			double d_fps = mobile.number(key_desktop_framerate).value_or(60.0);
 			desk_fps = int32_t(std::clamp(int(std::llround(d_fps)), 10, 60));
