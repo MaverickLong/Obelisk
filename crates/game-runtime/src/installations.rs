@@ -144,6 +144,24 @@ pub trait Content<S: Storefront>: Send + Sync {
         admission: Admission<S>,
         join: Option<&'a S::Join>,
     ) -> BoxFuture<'a, Result<(), Failure>>;
+    /// Launches a specific publisher-provided launch option (such as a config
+    /// tool or alternate renderer) for `receipt`.
+    fn launch_option<'a>(
+        &'a self,
+        receipt: &'a Receipt<S>,
+        admission: Admission<S>,
+        join: Option<&'a S::Join>,
+        _option: u32,
+    ) -> BoxFuture<'a, Result<(), Failure>> {
+        self.launch(receipt, admission, join)
+    }
+    /// Publisher-provided launch options available for `receipt`.
+    fn launch_options<'a>(
+        &'a self,
+        _receipt: &'a Receipt<S>,
+    ) -> BoxFuture<'a, Vec<obelisk_core::launch::StoreLaunchOption>> {
+        Box::pin(std::future::ready(Vec::new()))
+    }
     /// The account's Cloud saves between Game sessions. None for a
     /// storefront that keeps no Cloud saves for Obelisk yet.
     fn cloud(&self) -> Option<Box<dyn cloud::saves::Saves<S> + '_>> {
@@ -1706,16 +1724,37 @@ impl<S: Storefront> Installations<S> {
     /// started, or when the storefront offers a newer build; a storefront
     /// that cannot tell in time leaves the installed build to start.
     pub fn launch(&self, receipt: &str) {
-        self.start(receipt, None);
+        self.start(receipt, None, None);
+    }
+
+    /// Launches a specific publisher-provided launch option (such as a
+    /// configuration tool or alternate renderer) for `receipt`.
+    pub fn launch_with_option(&self, receipt: &str, option_index: u32) {
+        self.start(receipt, None, Some(option_index));
+    }
+
+    /// Publisher-provided launch options available for `receipt`.
+    pub async fn launch_options(
+        &self,
+        receipt: &str,
+    ) -> Vec<obelisk_core::launch::StoreLaunchOption> {
+        let found = {
+            let inner = self.shared.inner.lock().unwrap();
+            inner.book.receipt(receipt).cloned()
+        };
+        let Some(receipt) = found else {
+            return Vec::new();
+        };
+        self.shared.content.launch_options(&receipt).await
     }
 
     /// Launches the installation `receipt` names as `launch` does, its game
     /// joining `join`, such as the lobby a friend invited the account into.
     pub fn join(&self, receipt: &str, join: S::Join) {
-        self.start(receipt, Some(join));
+        self.start(receipt, Some(join), None);
     }
 
-    fn start(&self, receipt: &str, join: Option<S::Join>) {
+    fn start(&self, receipt: &str, join: Option<S::Join>, option: Option<u32>) {
         let shared = &self.shared;
         let admission = shared.update(|inner| {
             let receipt = inner.book.receipt(receipt)?.clone();
@@ -1793,10 +1832,20 @@ impl<S: Storefront> Installations<S> {
                     return Err(Failure::Cancelled);
                 }
                 shared.update(|inner| inner.state.verifying_before_launch = false);
-                shared
-                    .content
-                    .launch(&ready, admission, join.as_ref())
-                    .await
+                match option {
+                    Some(index) => {
+                        shared
+                            .content
+                            .launch_option(&ready, admission, join.as_ref(), index)
+                            .await
+                    }
+                    None => {
+                        shared
+                            .content
+                            .launch(&ready, admission, join.as_ref())
+                            .await
+                    }
+                }
             }
             .await;
             let was_running = running.is_finished();

@@ -10,6 +10,8 @@ struct GameActionButton: View {
     /// The game page names the download and offers the other build, if any.
     var subtitle: String?
     var buildMenu: GameBuildMenu?
+    /// Alternate publisher launch options (e.g. Configure) on the Play button.
+    var launchOptionsMenu: GameLaunchOptionsMenu?
     /// The Force Quit its player is asked to confirm.
     @State private var asking: GameAction?
     /// Fresh install waiting for the player to choose a drive / library folder.
@@ -85,6 +87,7 @@ struct GameActionButton: View {
                 HStack(spacing: 0) {
                     primaryButton(transfer)
                     buildMenu
+                    launchOptionsMenu
                 }
                 .modifier(GameActionCapsule(colors: colors, isBusy: mode != .idle,
                                             isAvailable: action.isAvailable || buildMenu != nil))

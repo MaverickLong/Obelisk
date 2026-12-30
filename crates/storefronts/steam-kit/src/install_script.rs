@@ -69,9 +69,163 @@ pub struct Step {
     pub programs: Vec<Program>,
 }
 
+/// The Windows registry hive of an install script key.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RegistryHive {
+    LocalMachine,
+    CurrentUser,
+}
+
+/// One typed value inside a Steam install script `"Registry"` key.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum RegistryValue {
+    String(String),
+    Dword(u32),
+}
+
+/// One key from a Steam install script `"Registry"` block. `subpath` is
+/// relative to `hive` using `\` separators; an empty `values` list still
+/// declares the key.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RegistryKey {
+    pub hive: RegistryHive,
+    pub subpath: String,
+    pub values: Vec<(String, RegistryValue)>,
+}
+
 #[derive(Debug, thiserror::Error)]
 #[error("{0}")]
 pub struct InstallScriptError(&'static str);
+
+/// The registry keys and values of a 64-bit Windows machine from an install
+/// script's `"Registry"` block. `%INSTALLDIR%` in string values is replaced
+/// with `windows_install`, and language-keyed sub-blocks pick `language`
+/// (case-insensitively), falling back to `"english"`.
+pub fn registry_entries(
+    script: &[u8],
+    windows_install: &str,
+    language: &str,
+) -> Result<Vec<RegistryKey>, InstallScriptError> {
+    let root = kv::text(&utf8(script)?).map_err(|_| InstallScriptError("malformed"))?;
+    let Some(registry) = root.at(&["installscript", "Registry"]) else {
+        return Ok(Vec::new());
+    };
+    let mut keys = Vec::new();
+    'keys: for (raw_path, body) in registry.children() {
+        for (requirement, value) in body.get("Requirement_OS").map_or(&[][..], Kv::children) {
+            if !requirement.eq_ignore_ascii_case("Is64BitWindows") || value.text() == Some("0") {
+                continue 'keys;
+            }
+        }
+        let Some((hive, subpath)) = parse_registry_path(raw_path) else {
+            continue;
+        };
+        let mut values = Vec::new();
+        for (kind, block) in body.children() {
+            if kind.eq_ignore_ascii_case("string") {
+                collect_registry_values(block, language, &mut values, |text| {
+                    if text.contains('\0') {
+                        return None;
+                    }
+                    Some(RegistryValue::String(replace_install_dir(
+                        text,
+                        windows_install,
+                    )))
+                });
+            } else if kind.eq_ignore_ascii_case("dword") {
+                collect_registry_values(block, language, &mut values, |text| {
+                    parse_dword(text).map(RegistryValue::Dword)
+                });
+            }
+        }
+        keys.push(RegistryKey {
+            hive,
+            subpath,
+            values,
+        });
+    }
+    Ok(keys)
+}
+
+fn parse_registry_path(raw: &str) -> Option<(RegistryHive, String)> {
+    let mut parts = raw.split('\\').filter(|segment| !segment.is_empty());
+    let first = parts.next()?;
+    let hive = if first.eq_ignore_ascii_case("HKEY_LOCAL_MACHINE")
+        || first.eq_ignore_ascii_case("HKLM")
+    {
+        RegistryHive::LocalMachine
+    } else if first.eq_ignore_ascii_case("HKEY_CURRENT_USER")
+        || first.eq_ignore_ascii_case("HKCU")
+    {
+        RegistryHive::CurrentUser
+    } else {
+        return None;
+    };
+    let mut segments = Vec::new();
+    for segment in parts {
+        if segment.contains(['\r', '\n', '\0', '[', ']']) {
+            return None;
+        }
+        segments.push(segment);
+    }
+    if segments.is_empty() {
+        return None;
+    }
+    Some((hive, segments.join("\\")))
+}
+
+fn collect_registry_values(
+    block: &Kv,
+    language: &str,
+    out: &mut Vec<(String, RegistryValue)>,
+    mut parse: impl FnMut(&str) -> Option<RegistryValue>,
+) {
+    let mut localized: Option<&Kv> = None;
+    let mut english: Option<&Kv> = None;
+    for (name, child) in block.children() {
+        match child {
+            Kv::Value(text) => {
+                if name.contains(['\r', '\n', '\0']) {
+                    continue;
+                }
+                if let Some(value) = parse(text) {
+                    out.push((name.clone(), value));
+                }
+            }
+            Kv::Object(_) => {
+                if !language.is_empty() && name.eq_ignore_ascii_case(language) {
+                    localized = Some(child);
+                } else if name.eq_ignore_ascii_case("english") {
+                    english = Some(child);
+                }
+            }
+        }
+    }
+    if let Some(lang_block) = localized.or(english) {
+        for (name, child) in lang_block.children() {
+            if name.contains(['\r', '\n', '\0']) {
+                continue;
+            }
+            if let Some(text) = child.text()
+                && let Some(value) = parse(text)
+            {
+                out.push((name.clone(), value));
+            }
+        }
+    }
+}
+
+fn parse_dword(text: &str) -> Option<u32> {
+    let trimmed = text.trim();
+    if let Some(hex) = trimmed
+        .strip_prefix("0x")
+        .or_else(|| trimmed.strip_prefix("0X"))
+    {
+        u32::from_str_radix(hex, 16).ok()
+    } else {
+        trimmed.parse::<u32>().ok()
+    }
+}
 
 /// The steps of a 64-bit Windows machine. `%INSTALLDIR%` is `install` in
 /// program paths, which must stay inside it, and `windows_install` in command

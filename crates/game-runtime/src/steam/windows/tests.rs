@@ -232,6 +232,7 @@ fn a_steam_installation_lists_the_steps_of_its_install_scripts() {
         Prefix {
             install: &install,
             workshop: Path::new(""),
+            language: "english",
         }
         .prerequisites()
         .unwrap(),
@@ -245,7 +246,8 @@ fn a_steam_installation_lists_the_steps_of_its_install_scripts() {
     assert_eq!(
         Prefix {
             install: &root,
-            workshop: Path::new("")
+            workshop: Path::new(""),
+            language: "english",
         }
         .prerequisites()
         .unwrap(),
@@ -278,6 +280,7 @@ fn a_tropico_script_runs_once_only_when_the_installer_belongs_to_the_game() {
                 &Prefix {
                     install: &install,
                     workshop: &install,
+                    language: "english",
                 },
             )
             .unwrap();
@@ -470,6 +473,7 @@ fn a_prefix_gets_fresh_steam_libraries_even_when_the_older_copies_are_read_only(
     let prefix = Prefix {
         install: &root,
         workshop: &root,
+        language: "english",
     };
     let source = config.runtime.join("steam");
     let copies = config.prefix.join("drive_c/Program Files (x86)/Steam");
@@ -509,6 +513,7 @@ fn a_missing_steam_library_in_voile_is_reported_before_changing_the_prefix() {
         (Prefix {
             install: &root,
             workshop: &root,
+            language: "english",
         })
         .furnish(&config),
         Err(Error::WineIncomplete)
@@ -608,4 +613,92 @@ fn mach9_readies_a_steam_prefix_and_starts_the_bridge_on_both_architectures() {
         assert_eq!(fs::read_to_string(&result).unwrap(), expected);
         fs::remove_file(result).unwrap();
     }
+}
+
+#[test]
+fn furnish_applies_install_script_registry_keys_with_wow64_mirror_and_engine_paths() {
+    use crate::wine::{Engine, Storefront};
+
+    let (_directory, root) = installation();
+    let install = steam_game(&root);
+    fs::write(
+        install.join("installscript.vdf"),
+        r#""installscript"
+        {
+            "Registry"
+            {
+                "HKEY_LOCAL_MACHINE\\SOFTWARE\\Sega\\Sonic Generations"
+                {
+                    "string"
+                    {
+                        "Install_Path" "%INSTALLDIR%"
+                        "Exe_Path"     "%INSTALLDIR%\\SonicGenerations.exe"
+                        "english"  { "Locale" "1033" }
+                        "japanese" { "Locale" "0411" }
+                    }
+                    "dword"
+                    {
+                        "PatchVersion" "0"
+                    }
+                }
+                "HKEY_LOCAL_MACHINE\\SOFTWARE\\Rockstar Games\\GTAIV\\1.00.0000"
+                {
+                }
+                "HKEY_CURRENT_USER\\Software\\Sega\\Prefs"
+                {
+                    "string" { "Mode" "High" }
+                }
+            }
+        }"#,
+    )
+    .unwrap();
+
+    let mut cfg = config(&root);
+    cfg.settings.engine = Engine::Linux;
+    let source = cfg.runtime.join("steam");
+    fs::create_dir_all(&source).unwrap();
+    for name in CLIENTS {
+        fs::write(source.join(name), name).unwrap();
+    }
+    fs::create_dir_all(&cfg.prefix).unwrap();
+    fs::write(cfg.prefix.join("system.reg"), "WINE REGISTRY Version 2\n").unwrap();
+    fs::write(cfg.prefix.join("user.reg"), "WINE REGISTRY Version 2\n").unwrap();
+
+    let prefix = Prefix {
+        install: &install,
+        workshop: &root,
+        language: "english",
+    };
+    prefix.furnish(&cfg).unwrap();
+
+    let system_first = fs::read_to_string(cfg.prefix.join("system.reg")).unwrap();
+    assert!(system_first.contains(r"[Software\\Wow6432Node\\Sega\\Sonic Generations]"));
+    assert!(system_first.contains(r"[SOFTWARE\\Sega\\Sonic Generations]"));
+    assert!(system_first.contains(r#""Install_Path"="Z:\\opt\\game""#));
+    assert!(system_first.contains(r#""Exe_Path"="Z:\\opt\\game\\SonicGenerations.exe""#));
+    assert!(system_first.contains(r#""Locale"="1033""#));
+    assert!(system_first.contains(r#""PatchVersion"=dword:00000000"#));
+    assert!(system_first.contains(r"[Software\\Wow6432Node\\Rockstar Games\\GTAIV\\1.00.0000]"));
+
+    let user_first = fs::read_to_string(cfg.prefix.join("user.reg")).unwrap();
+    assert!(user_first.contains(r"[Software\\Sega\\Prefs]"));
+    assert!(user_first.contains(r#""Mode"="High""#));
+
+    // Re-running furnish is idempotent.
+    prefix.furnish(&cfg).unwrap();
+    assert_eq!(
+        fs::read_to_string(cfg.prefix.join("system.reg")).unwrap(),
+        system_first
+    );
+    assert_eq!(
+        fs::read_to_string(cfg.prefix.join("user.reg")).unwrap(),
+        user_first
+    );
+
+    // Rosetta maps %INSTALLDIR% to the host Z:\... path.
+    cfg.settings.engine = Engine::Rosetta;
+    prefix.furnish(&cfg).unwrap();
+    let expected_rosetta = wine::windows_path(&install).replace('\\', r"\\");
+    let system_rosetta = fs::read_to_string(cfg.prefix.join("system.reg")).unwrap();
+    assert!(system_rosetta.contains(&format!(r#""Install_Path"="{expected_rosetta}""#)));
 }

@@ -51,7 +51,7 @@ pub(crate) const APP_NAME: &str = "OBELISK_APP_NAME";
 /// lists each folder of the program's path, and a folder the engine makes up
 /// for a mount, such as /games for /games/game, cannot be handed to the Wine
 /// server, which then ends the game.
-const GAME: &str = "/opt/game";
+pub(crate) const GAME: &str = "/opt/game";
 const HOME: &str = "/home/user";
 /// What a Game session shares with its game, beside the engine's own
 /// sockets in `/run/obelisk`.

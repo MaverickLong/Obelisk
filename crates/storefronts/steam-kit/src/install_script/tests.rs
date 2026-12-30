@@ -110,3 +110,74 @@ fn utf16_scripts_and_scripts_without_steps_are_read() {
     assert_eq!(steps(registry.as_bytes(), &install(), "Z:\\").unwrap(), []);
     assert!(steps(b"\"installscript\" {", &install(), "Z:\\").is_err());
 }
+
+#[test]
+fn registry_entries_parse_strings_dwords_languages_and_empty_keys() {
+    let script = r#""installscript"
+    {
+        "Registry"
+        {
+            "HKEY_LOCAL_MACHINE\\SOFTWARE\\Sega\\Sonic Generations"
+            {
+                "string"
+                {
+                    "Install_Path" "%INSTALLDIR%"
+                    "Exe_Path"     "%INSTALLDIR%\\SonicGenerations.exe"
+                    "english"  { "Locale" "1033" }
+                    "japanese" { "Locale" "0411" }
+                }
+                "dword"
+                {
+                    "PatchVersion" "0"
+                    "Flags"        "0x10"
+                    "english"  { "Region" "1" }
+                    "japanese" { "Region" "2" }
+                }
+            }
+            "HKCU\\Software\\Vendor\\Game"
+            {
+            }
+            "HKEY_CLASSES_ROOT\\Ignored"
+            {
+                "string" { "x" "y" }
+            }
+        }
+    }"#;
+
+    let en = registry_entries(script.as_bytes(), r"Z:\opt\game", "english").unwrap();
+    assert_eq!(
+        en,
+        vec![
+            RegistryKey {
+                hive: RegistryHive::LocalMachine,
+                subpath: r"SOFTWARE\Sega\Sonic Generations".into(),
+                values: vec![
+                    ("Install_Path".into(), RegistryValue::String(r"Z:\opt\game".into())),
+                    (
+                        "Exe_Path".into(),
+                        RegistryValue::String(r"Z:\opt\game\SonicGenerations.exe".into()),
+                    ),
+                    ("Locale".into(), RegistryValue::String("1033".into())),
+                    ("PatchVersion".into(), RegistryValue::Dword(0)),
+                    ("Flags".into(), RegistryValue::Dword(0x10)),
+                    ("Region".into(), RegistryValue::Dword(1)),
+                ],
+            },
+            RegistryKey {
+                hive: RegistryHive::CurrentUser,
+                subpath: r"Software\Vendor\Game".into(),
+                values: vec![],
+            },
+        ]
+    );
+
+    let ja = registry_entries(script.as_bytes(), r"Z:\opt\game", "japanese").unwrap();
+    assert!(ja[0].values.contains(&("Locale".into(), RegistryValue::String("0411".into()))));
+    assert!(ja[0].values.contains(&("Region".into(), RegistryValue::Dword(2))));
+
+    // Unknown language falls back to english.
+    let fallback = registry_entries(script.as_bytes(), r"Z:\opt\game", "klingon").unwrap();
+    assert!(fallback[0]
+        .values
+        .contains(&("Locale".into(), RegistryValue::String("1033".into()))));
+}

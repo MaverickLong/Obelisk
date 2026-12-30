@@ -218,6 +218,7 @@ pub fn prepare(
                 &windows::Prefix {
                     install,
                     workshop: &workshop_root,
+                    language: &receipt.product.language,
                 },
             )?;
             let launched = windows::target(&wine, &receipt.wine_game(), target, home)?;

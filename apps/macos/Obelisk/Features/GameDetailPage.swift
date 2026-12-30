@@ -679,13 +679,32 @@ struct GameDetailPage<Model: LibraryStorefront, HeroArtwork: View, Cover: View, 
 struct GamePageAction<Model: LibraryStorefront>: View {
     let model: Model
     let game: Model.Game
+    @State private var launchOptions: [StoreLaunchOption] = []
 
     private var installations: GameInstallations<Model.Store> { model.installations }
 
+    private var launchOptionsReceiptKey: String {
+        guard let receipt = installations.selectedReceipt else { return "" }
+        return "\(receipt.id)|\(receipt.directory)"
+    }
+
     var body: some View {
-        if let action = installations.selectedAction {
-            GameActionButton(action: action, gameName: game.title, subtitle: subtitle(for: action),
-                             buildMenu: buildMenu(for: action))
+        Group {
+            if let action = installations.selectedAction {
+                GameActionButton(action: action, gameName: game.title, subtitle: subtitle(for: action),
+                                 buildMenu: buildMenu(for: action),
+                                 launchOptionsMenu: launchOptionsMenu(for: action))
+            }
+        }
+        .task(id: launchOptionsReceiptKey) {
+            guard let receipt = installations.selectedReceipt else {
+                launchOptions = []
+                return
+            }
+            let options = await installations.launchOptions(receipt)
+            if !Task.isCancelled {
+                launchOptions = options
+            }
         }
     }
 
@@ -693,6 +712,15 @@ struct GamePageAction<Model: LibraryStorefront>: View {
     func buildMenu(for action: GameAction) -> GameBuildMenu? {
         guard action.build != nil, let choice = installations.downloadBuildChoice else { return nil }
         return GameBuildMenu(choice: choice, choose: installations.chooseBuild, versionName: versionName)
+    }
+
+    /// Alternate publisher launch options (e.g. Configure / DX9 / DX11) on Play.
+    func launchOptionsMenu(for action: GameAction) -> GameLaunchOptionsMenu? {
+        guard action.kind == .launch, launchOptions.count > 1,
+              let receipt = installations.selectedReceipt else { return nil }
+        return GameLaunchOptionsMenu(options: launchOptions, isAvailable: action.isAvailable) { optionIndex in
+            installations.launch(receipt, optionIndex: optionIndex)
+        }
     }
 
     private func versionName(for platform: GamePlatform) -> String? {

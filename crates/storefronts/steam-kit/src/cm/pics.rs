@@ -310,6 +310,7 @@ pub struct LaunchConfig {
     pub executable: String,
     pub arguments: String,
     pub working_directory: String,
+    pub description: String,
     pub launch_type: String,
     pub os_list: Vec<String>,
     pub os_arch: Option<String>,
@@ -430,11 +431,20 @@ pub(super) fn parse_app(app_id: u32, bytes: &[u8]) -> Result<AppInfo, CmError> {
                 }
                 Some(kv::Kv::Object(_)) => continue,
             };
+            let description = {
+                let direct = string_at(launch, &["description"]);
+                if direct.is_empty() {
+                    string_at(launch, &["description_loc", "english"])
+                } else {
+                    direct
+                }
+            };
             launch_configs.push(LaunchConfig {
                 required_dlc,
                 executable,
                 arguments: string_at(launch, &["arguments"]),
                 working_directory: string_at(launch, &["workingdir"]),
+                description,
                 launch_type: string_at(launch, &["type"]),
                 os_list: os_list(launch, &["config", "oslist"]),
                 os_arch: optional_at(launch, &["config", "osarch"]),

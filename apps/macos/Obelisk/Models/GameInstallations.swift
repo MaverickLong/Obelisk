@@ -259,6 +259,10 @@ protocol InstallationsBackend<Store>: AnyObject {
     /// Launches `receipt`'s installation, updating or repairing it first
     /// when it needs it.
     func launch(_ receipt: InstallationReceipt<Store.GameID>)
+    /// Launches a specific publisher-provided launch option for `receipt`.
+    func launch(_ receipt: InstallationReceipt<Store.GameID>, optionIndex: UInt32)
+    /// Publisher-provided launch options available for `receipt`.
+    func launchOptions(_ receipt: InstallationReceipt<Store.GameID>) async -> [StoreLaunchOption]
     /// Launches `receipt`'s Steam installation as `launch` does, its game
     /// joining `invite`.
     func join(_ receipt: InstallationReceipt<Store.GameID>, invite: SteamGameInvite)
@@ -287,6 +291,12 @@ protocol InstallationsBackend<Store>: AnyObject {
 extension InstallationsBackend {
     func install(_ offer: GameOffer, build: GamePlatform?, version: GameVersion, destination: String?) {
         install(offer, build: build, version: version)
+    }
+    func launch(_ receipt: InstallationReceipt<Store.GameID>, optionIndex: UInt32) {
+        launch(receipt)
+    }
+    func launchOptions(_ receipt: InstallationReceipt<Store.GameID>) async -> [StoreLaunchOption] {
+        []
     }
 }
 
@@ -856,6 +866,20 @@ final class GameInstallations<Store: InstallationStorefront> {
         act { $0.launch(receipt) }
     }
 
+    /// Launches a specific publisher-provided launch option (such as a
+    /// configuration tool or alternate renderer) for an installation.
+    func launch(_ receipt: Receipt, optionIndex: UInt32) {
+        guard account != nil, canLaunch(receipt.gameID), receipts.contains(receipt) else { return }
+        rememberLaunch(of: receipt)
+        act { $0.launch(receipt, optionIndex: optionIndex) }
+    }
+
+    /// Publisher-provided launch options available for an installation.
+    func launchOptions(_ receipt: Receipt) async -> [StoreLaunchOption] {
+        guard let backend, receipts.contains(receipt) else { return [] }
+        return await backend.launchOptions(receipt)
+    }
+
     /// Of two installed builds, the one launched is the one played next. Only
     /// the games with both installed keep one.
     private func rememberLaunch(of receipt: Receipt) {
@@ -1095,6 +1119,12 @@ final class RustInstallations<Store: InstallationStorefront>: InstallationsBacke
     func setAutomaticUpdates(_ enabled: Bool) { core.setAutomaticUpdates(enabled: enabled) }
     func lists(_ games: [Store.GameID]) { core.lists(games: games.map(Store.name)) }
     func launch(_ receipt: InstallationReceipt<Store.GameID>) { core.launch(installation: receipt.id) }
+    func launch(_ receipt: InstallationReceipt<Store.GameID>, optionIndex: UInt32) {
+        core.launchWithOption(installation: receipt.id, optionIndex: optionIndex)
+    }
+    func launchOptions(_ receipt: InstallationReceipt<Store.GameID>) async -> [StoreLaunchOption] {
+        await core.launchOptions(installation: receipt.id)
+    }
     func join(_ receipt: InstallationReceipt<Store.GameID>, invite: SteamGameInvite) {
         core.join(installation: receipt.id, invite: invite)
     }

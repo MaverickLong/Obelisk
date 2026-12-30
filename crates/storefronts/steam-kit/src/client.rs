@@ -988,6 +988,19 @@ impl Client {
         platform: Platform,
         directory: &Path,
     ) -> Result<crate::launch::LaunchPlan, ClientError> {
+        self.launch_plan_option(app_id, platform, directory, None)
+            .await
+    }
+
+    /// Resolve a specific publisher launch option (or the default when
+    /// `option_index` is `None`) for an installed Steam game.
+    pub async fn launch_plan_option(
+        &self,
+        app_id: u32,
+        platform: Platform,
+        directory: &Path,
+        option_index: Option<u32>,
+    ) -> Result<crate::launch::LaunchPlan, ClientError> {
         if !directory.is_absolute() || !directory.is_dir() {
             return Err(ClientError::Failure(
                 "backend.steam.launch.directoryMissing".into(),
@@ -1010,8 +1023,14 @@ impl Client {
         }
         let app = Arc::new(self.cm.app_info(app_id).await?);
         self.remember_app(&app);
-        let plan =
-            crate::launch::plan(&app, &owned, platform, receipt.branch.as_deref(), directory)?;
+        let plan = crate::launch::plan_option(
+            &app,
+            &owned,
+            platform,
+            receipt.branch.as_deref(),
+            directory,
+            option_index,
+        )?;
         if let Some(script) = app.install_script(platform)
             && let Some(mut list) = install_script::missing_from(directory, &script)
             && let Some(name) = self
@@ -1022,6 +1041,39 @@ impl Client {
             install_script::record(directory, list).map_err(ContentError::from)?;
         }
         Ok(plan)
+    }
+
+    /// Publisher-provided launch options (default game + config tools /
+    /// alternate renderers) available for an installed Steam game.
+    pub async fn launch_options(
+        &self,
+        app_id: u32,
+        platform: Platform,
+        directory: &Path,
+    ) -> Result<Vec<obelisk_core::launch::StoreLaunchOption>, ClientError> {
+        if !directory.is_absolute() || !directory.is_dir() {
+            return Ok(Vec::new());
+        }
+        let installed = installation::open::<Installation>(directory)?;
+        let Some(receipt) = installed
+            .receipt
+            .as_ref()
+            .filter(|receipt| receipt.app_id == app_id && receipt.platform == platform)
+        else {
+            return Ok(Vec::new());
+        };
+        let owned = self.licensed_content().await?;
+        if !owned.apps.contains(&receipt.app_id) {
+            return Ok(Vec::new());
+        }
+        let app = self.app_info(app_id).await?;
+        Ok(crate::launch::options(
+            &app,
+            &owned,
+            platform,
+            receipt.branch.as_deref(),
+            directory,
+        ))
     }
 
     /// Repair a legacy list under the installation lock without a CDN

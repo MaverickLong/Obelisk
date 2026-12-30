@@ -764,10 +764,20 @@ public protocol AccountInstallationsProtocol: AnyObject, Sendable {
     func launch(installation: String) 
     
     /**
+     * Publisher-provided launch options available for `installation`.
+     */
+    func launchOptions(installation: String) async  -> [StoreLaunchOption]
+    
+    /**
      * The launch settings of the Windows `installation`; `None` for a Mac
      * build.
      */
     func launchSettings(installation: String) async throws  -> LaunchSettings?
+    
+    /**
+     * Launches a specific publisher-provided launch option for `installation`.
+     */
+    func launchWithOption(installation: String, optionIndex: UInt32) 
     
     /**
      * The `games` the account's library lists now. Of those, the account
@@ -1070,6 +1080,26 @@ open func launch(installation: String)  {try! rustCall() {
 }
     
     /**
+     * Publisher-provided launch options available for `installation`.
+     */
+open func launchOptions(installation: String)async  -> [StoreLaunchOption]  {
+    return
+        try!  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_obelisk_bridge_fn_method_accountinstallations_launch_options(
+                        self.uniffiCloneHandle(),FfiConverterString.lower(installation)
+                )
+            },
+            pollFunc: ffi_obelisk_bridge_rust_future_poll_rust_buffer,
+            completeFunc: ffi_obelisk_bridge_rust_future_complete_rust_buffer,
+            freeFunc: ffi_obelisk_bridge_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterSequenceTypeStoreLaunchOption.lift,
+            errorHandler: nil
+            
+        )
+}
+    
+    /**
      * The launch settings of the Windows `installation`; `None` for a Mac
      * build.
      */
@@ -1087,6 +1117,19 @@ open func launchSettings(installation: String)async throws  -> LaunchSettings?  
             liftFunc: FfiConverterOptionTypeLaunchSettings.lift,
             errorHandler: FfiConverterTypeGameSessionError_lift
         )
+}
+    
+    /**
+     * Launches a specific publisher-provided launch option for `installation`.
+     */
+open func launchWithOption(installation: String, optionIndex: UInt32)  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_obelisk_bridge_fn_method_accountinstallations_launch_with_option(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(installation),
+        FfiConverterUInt32.lower(optionIndex),uniffiCallStatus
+    )
+}
 }
     
     /**
@@ -11719,6 +11762,72 @@ public func FfiConverterTypeSteamWebCookie_lower(_ value: SteamWebCookie) -> Rus
 
 
 /**
+ * A publisher-provided launch option (such as a game's main executable,
+ * configuration tool, or alternate renderer) that the player may pick.
+ */
+public struct StoreLaunchOption: Equatable, Hashable {
+    public var index: UInt32
+    public var title: String
+    public var executable: String
+    public var isDefault: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(index: UInt32, title: String, executable: String, isDefault: Bool) {
+        self.index = index
+        self.title = title
+        self.executable = executable
+        self.isDefault = isDefault
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension StoreLaunchOption: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStoreLaunchOption: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StoreLaunchOption {
+        return
+            try StoreLaunchOption(
+                index: FfiConverterUInt32.read(from: &buf), 
+                title: FfiConverterString.read(from: &buf), 
+                executable: FfiConverterString.read(from: &buf), 
+                isDefault: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: StoreLaunchOption, into buf: inout [UInt8]) {
+        FfiConverterUInt32.write(value.index, into: &buf)
+        FfiConverterString.write(value.title, into: &buf)
+        FfiConverterString.write(value.executable, into: &buf)
+        FfiConverterBool.write(value.isDefault, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStoreLaunchOption_lift(_ buf: RustBuffer) throws -> StoreLaunchOption {
+    return try FfiConverterTypeStoreLaunchOption.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStoreLaunchOption_lower(_ value: StoreLaunchOption) -> RustBuffer {
+    return FfiConverterTypeStoreLaunchOption.lower(value)
+}
+
+
+/**
  * What a Voile release brings.
  */
 public struct VoileReleaseNotes: Equatable, Hashable {
@@ -19078,6 +19187,31 @@ fileprivate struct FfiConverterSequenceTypeSteamWebCookie: FfiConverterRustBuffe
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeStoreLaunchOption: FfiConverterRustBuffer {
+    typealias SwiftType = [StoreLaunchOption]
+
+    public static func write(_ value: [StoreLaunchOption], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeStoreLaunchOption.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [StoreLaunchOption] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [StoreLaunchOption]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeStoreLaunchOption.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeVoileReleaseNotes: FfiConverterRustBuffer {
     typealias SwiftType = [VoileReleaseNotes]
 
@@ -20264,7 +20398,13 @@ private let initializationResult: InitializationResult = {
     if (uniffi_obelisk_bridge_checksum_method_accountinstallations_launch() != 1866) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_obelisk_bridge_checksum_method_accountinstallations_launch_options() != 63358) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_obelisk_bridge_checksum_method_accountinstallations_launch_settings() != 38896) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_obelisk_bridge_checksum_method_accountinstallations_launch_with_option() != 35921) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_obelisk_bridge_checksum_method_accountinstallations_lists() != 39864) {

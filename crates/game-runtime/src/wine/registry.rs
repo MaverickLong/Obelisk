@@ -72,6 +72,86 @@ pub(crate) fn register_color_space_converter(prefix: &Path) {
     );
 }
 
+/// A typed registry value written into a Wine `.reg` file.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum Value<'a> {
+    String(&'a str),
+    Dword(u32),
+}
+
+/// Applies a batch of `(subpath, values)` sections to a Wine `.reg` file
+/// (`system.reg` or `user.reg`) in one atomic write. Empty `values` still
+/// creates the section header if missing.
+pub(crate) fn apply_batch(
+    reg_file: &Path,
+    sections: &[(String, Vec<(&str, Value<'_>)>)],
+) -> io::Result<()> {
+    if sections.is_empty() || !reg_file.is_file() {
+        return Ok(());
+    }
+    let original = fs::read_to_string(reg_file)?;
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs();
+    let mut text = original.clone();
+    for (subpath, values) in sections {
+        let section = format!("[{}]", subpath.replace('\\', r"\\"));
+        if values.is_empty() {
+            text = ensure_section_in_text(&text, &section, now);
+            continue;
+        }
+        for (name, value) in values {
+            let (key_prefix, value_line) = if name.is_empty() {
+                let line = match value {
+                    Value::String(s) => format!("@=\"{}\"", escape_reg_string(s)),
+                    Value::Dword(n) => format!("@=dword:{n:08x}"),
+                };
+                ("@=".to_owned(), line)
+            } else {
+                let escaped_name = escape_reg_string(name);
+                let prefix = format!("\"{}\"=", escaped_name.to_ascii_lowercase());
+                let line = match value {
+                    Value::String(s) => format!("\"{escaped_name}\"=\"{}\"", escape_reg_string(s)),
+                    Value::Dword(n) => format!("\"{escaped_name}\"=dword:{n:08x}"),
+                };
+                (prefix, line)
+            };
+            text = upsert_entry_in_text(&text, &section, &key_prefix, &value_line, now);
+        }
+    }
+    if text != original {
+        obelisk_core::write_atomic(reg_file, text.as_bytes())?;
+    }
+    Ok(())
+}
+
+fn escape_reg_string(value: &str) -> String {
+    value
+        .replace('\\', r"\\")
+        .replace('"', "\\\"")
+        .replace('\r', r"\r")
+        .replace('\n', r"\n")
+}
+
+fn ensure_section_in_text(text: &str, section_header: &str, now: u64) -> String {
+    let section_prefix = section_header.trim_end_matches(']').to_ascii_lowercase();
+    for line in text.lines() {
+        let lower = line.to_ascii_lowercase();
+        if lower.starts_with(&section_prefix)
+            && lower.as_bytes().get(section_prefix.len()) == Some(&b']')
+        {
+            return text.to_owned();
+        }
+    }
+    let mut out = text.to_owned();
+    if !out.ends_with('\n') && !out.is_empty() {
+        out.push('\n');
+    }
+    out.push_str(&format!("\n{section_header} {now}\n"));
+    out
+}
+
 /// Inserts or updates a raw typed value `"name"=raw_value` (such as `hex:...` or
 /// `dword:...`) inside `section` of a Wine `.reg` file, writing atomically.
 pub(crate) fn upsert_raw_value(

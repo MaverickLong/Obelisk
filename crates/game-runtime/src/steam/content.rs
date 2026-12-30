@@ -62,6 +62,25 @@ pub trait Network: Send + Sync + 'static {
         platform: Platform,
         install: &'a Path,
     ) -> BoxFuture<'a, Result<LaunchTarget, Failure>>;
+    /// What starts a specific publisher launch option for `install`.
+    fn launch_target_option<'a>(
+        &'a self,
+        app_id: u32,
+        platform: Platform,
+        install: &'a Path,
+        _option_index: u32,
+    ) -> BoxFuture<'a, Result<LaunchTarget, Failure>> {
+        self.launch_target(app_id, platform, install)
+    }
+    /// Publisher-provided launch options available for `install`.
+    fn launch_options<'a>(
+        &'a self,
+        _app_id: u32,
+        _platform: Platform,
+        _install: &'a Path,
+    ) -> BoxFuture<'a, Vec<obelisk_core::launch::StoreLaunchOption>> {
+        Box::pin(std::future::ready(Vec::new()))
+    }
     /// What Steam's own client records of the installation in `install`, for
     /// the game's Steam host, once its launch target is known. None when it
     /// cannot tell.
@@ -170,6 +189,32 @@ impl Network for steam_kit::client::Client {
                 .map_err(failed)
         })
     }
+    fn launch_target_option<'a>(
+        &'a self,
+        app_id: u32,
+        platform: Platform,
+        install: &'a Path,
+        option_index: u32,
+    ) -> BoxFuture<'a, Result<LaunchTarget, Failure>> {
+        Box::pin(async move {
+            self.launch_plan_option(app_id, platform, install, Some(option_index))
+                .await
+                .map(|plan| plan.target)
+                .map_err(failed)
+        })
+    }
+    fn launch_options<'a>(
+        &'a self,
+        app_id: u32,
+        platform: Platform,
+        install: &'a Path,
+    ) -> BoxFuture<'a, Vec<obelisk_core::launch::StoreLaunchOption>> {
+        Box::pin(async move {
+            steam_kit::client::Client::launch_options(self, app_id, platform, install)
+                .await
+                .unwrap_or_default()
+        })
+    }
     fn installed_app<'a>(
         &'a self,
         app_id: u32,
@@ -241,6 +286,78 @@ impl<N: Network> Content<N> {
             install: receipt.directory.clone().into(),
             app_id: receipt.product.app_id,
             prefix: receipt.wine_prefix(&self.locations).await?,
+        })
+    }
+
+    fn launch_inner<'a>(
+        &'a self,
+        receipt: &'a Receipt<Steam>,
+        admission: Admission<Steam>,
+        join: Option<&'a super::Join>,
+        option: Option<u32>,
+    ) -> BoxFuture<'a, Result<(), Failure>> {
+        Box::pin(async move {
+            let mut target = match option {
+                Some(index) => {
+                    self.network
+                        .launch_target_option(
+                            receipt.product.app_id,
+                            receipt.platform,
+                            Path::new(&receipt.directory),
+                            index,
+                        )
+                        .await?
+                }
+                None => {
+                    self.network
+                        .launch_target(
+                            receipt.product.app_id,
+                            receipt.platform,
+                            Path::new(&receipt.directory),
+                        )
+                        .await?
+                }
+            };
+            if let Some(join) = join {
+                target.arguments.extend(join.arguments(receipt.platform));
+            }
+            // Without it the game finds none of its DLC installed, as when
+            // Steam's network cannot tell: no reason to refuse the launch.
+            let installed = self
+                .network
+                .installed_app(
+                    receipt.product.app_id,
+                    receipt.platform,
+                    Path::new(&receipt.directory),
+                )
+                .await
+                .ok()
+                .flatten()
+                .map(|app| super::host::Installed {
+                    directory: receipt.directory.clone().into(),
+                    app,
+                });
+            // Its launch settings, resolved once.
+            let windows = receipt
+                .windows_for_launch(&self.locations, super::Error::StartFailed.to_string())
+                .await?
+                .map_err(|error| failed(super::Error::from(error)))?;
+            // Sync any subscribed Steam Workshop items before handing off to
+            // the supervisor so `obelisk-steam-host` and the game immediately
+            // see the latest mods on startup.
+            self.network
+                .sync_workshop(&self.locations.library, receipt.product.app_id)
+                .await;
+            admission
+                .hand_off(Handover {
+                    locations: self.locations.clone(),
+                    credentials: self.credentials.clone(),
+                    receipt: receipt.clone(),
+                    target,
+                    installed,
+                    windows,
+                })
+                .await
         })
     }
 }
@@ -321,54 +438,28 @@ impl<N: Network> installations::Content<Steam> for Content<N> {
         admission: Admission<Steam>,
         join: Option<&'a super::Join>,
     ) -> BoxFuture<'a, Result<(), Failure>> {
+        self.launch_inner(receipt, admission, join, None)
+    }
+    fn launch_option<'a>(
+        &'a self,
+        receipt: &'a Receipt<Steam>,
+        admission: Admission<Steam>,
+        join: Option<&'a super::Join>,
+        option: u32,
+    ) -> BoxFuture<'a, Result<(), Failure>> {
+        self.launch_inner(receipt, admission, join, Some(option))
+    }
+    fn launch_options<'a>(
+        &'a self,
+        receipt: &'a Receipt<Steam>,
+    ) -> BoxFuture<'a, Vec<obelisk_core::launch::StoreLaunchOption>> {
         Box::pin(async move {
-            let mut target = self
-                .network
-                .launch_target(
-                    receipt.product.app_id,
-                    receipt.platform,
-                    Path::new(&receipt.directory),
-                )
-                .await?;
-            if let Some(join) = join {
-                target.arguments.extend(join.arguments(receipt.platform));
-            }
-            // Without it the game finds none of its DLC installed, as when
-            // Steam's network cannot tell: no reason to refuse the launch.
-            let installed = self
-                .network
-                .installed_app(
-                    receipt.product.app_id,
-                    receipt.platform,
-                    Path::new(&receipt.directory),
-                )
-                .await
-                .ok()
-                .flatten()
-                .map(|app| super::host::Installed {
-                    directory: receipt.directory.clone().into(),
-                    app,
-                });
-            // Its launch settings, resolved once.
-            let windows = receipt
-                .windows_for_launch(&self.locations, super::Error::StartFailed.to_string())
-                .await?
-                .map_err(|error| failed(super::Error::from(error)))?;
-            // Sync any subscribed Steam Workshop items before handing off to
-            // the supervisor so `obelisk-steam-host` and the game immediately
-            // see the latest mods on startup.
             self.network
-                .sync_workshop(&self.locations.library, receipt.product.app_id)
-                .await;
-            admission
-                .hand_off(Handover {
-                    locations: self.locations.clone(),
-                    credentials: self.credentials.clone(),
-                    receipt: receipt.clone(),
-                    target,
-                    installed,
-                    windows,
-                })
+                .launch_options(
+                    receipt.product.app_id,
+                    receipt.platform,
+                    Path::new(&receipt.directory),
+                )
                 .await
         })
     }

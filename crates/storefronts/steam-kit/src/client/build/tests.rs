@@ -287,6 +287,7 @@ fn launch(executable: &str, kind: &str) -> crate::cm::LaunchConfig {
         executable: executable.into(),
         arguments: String::new(),
         working_directory: String::new(),
+        description: String::new(),
         launch_type: kind.into(),
         os_list: Vec::new(),
         os_arch: None,

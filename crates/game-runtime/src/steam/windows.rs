@@ -24,6 +24,148 @@ const GAME_ENVIRONMENT: &[&str] = &[
 pub(super) struct Prefix<'a> {
     pub install: &'a Path,
     pub workshop: &'a Path,
+    pub language: &'a str,
+}
+
+impl Prefix<'_> {
+    /// Applies `"Registry"` entries from the installation's Steam install
+    /// scripts (both listed in `.obelisk-content/install-scripts` and any
+    /// root `installscript.vdf` shipped by older games) into `system.reg` and
+    /// `user.reg`, mirroring `HKLM\SOFTWARE\...` into `Wow6432Node` so both
+    /// 32-bit and 64-bit games find their keys.
+    fn apply_install_script_registry(&self, config: &wine::Config) {
+        let read = |relative: &Path| {
+            obelisk_core::install::read_cached_file(
+                self.install,
+                relative,
+                steam_kit::install_script::MAX_BYTES,
+            )
+            .ok()
+            .flatten()
+        };
+
+        let mut scripts: Vec<String> = Vec::new();
+        if let Some(list) = read(Path::new(steam_kit::install_script::LIST)) {
+            for line in String::from_utf8_lossy(&list).lines() {
+                let trimmed = line.trim();
+                if !trimmed.is_empty()
+                    && !scripts.iter().any(|seen| seen.eq_ignore_ascii_case(trimmed))
+                {
+                    scripts.push(trimmed.to_owned());
+                }
+            }
+        }
+        if let Ok(entries) = fs::read_dir(self.install) {
+            for entry in entries.flatten() {
+                let file_name = entry.file_name();
+                let Some(name) = file_name.to_str() else {
+                    continue;
+                };
+                if !name.eq_ignore_ascii_case("installscript.vdf") {
+                    continue;
+                }
+                if entry
+                    .file_type()
+                    .ok()
+                    .is_some_and(|ft| ft.is_file() && !ft.is_symlink())
+                    && !scripts.iter().any(|seen| seen.eq_ignore_ascii_case(name))
+                {
+                    scripts.push(name.to_owned());
+                }
+            }
+        }
+        if scripts.is_empty() {
+            return;
+        }
+
+        let windows_install = match config.settings.engine {
+            wine::Engine::Linux
+            | wine::Engine::ProtonExperimental
+            | wine::Engine::ProtonGe => {
+                format!("Z:{}", wine::linux_engine::GAME.replace('/', "\\"))
+            }
+            wine::Engine::Rosetta | wine::Engine::Arm64 => wine::windows_path(self.install),
+        };
+
+        let mut parsed = Vec::new();
+        for script in &scripts {
+            let Some(bytes) = read(Path::new(script)) else {
+                continue;
+            };
+            if let Ok(keys) = steam_kit::install_script::registry_entries(
+                &bytes,
+                &windows_install,
+                self.language,
+            ) {
+                parsed.extend(keys);
+            }
+        }
+        if parsed.is_empty() {
+            return;
+        }
+
+        let mut system_sections: Vec<(String, Vec<(&str, wine::registry::Value<'_>)>)> = Vec::new();
+        let mut user_sections: Vec<(String, Vec<(&str, wine::registry::Value<'_>)>)> = Vec::new();
+
+        for key in &parsed {
+            if is_protected_wine_subpath(&key.subpath) {
+                continue;
+            }
+            let values: Vec<(&str, wine::registry::Value<'_>)> = key
+                .values
+                .iter()
+                .map(|(name, value)| {
+                    let mapped = match value {
+                        steam_kit::install_script::RegistryValue::String(s) => {
+                            wine::registry::Value::String(s.as_str())
+                        }
+                        steam_kit::install_script::RegistryValue::Dword(n) => {
+                            wine::registry::Value::Dword(*n)
+                        }
+                    };
+                    (name.as_str(), mapped)
+                })
+                .collect();
+            match key.hive {
+                steam_kit::install_script::RegistryHive::LocalMachine => {
+                    if let Some(wow64) = wow64_mirror_subpath(&key.subpath) {
+                        system_sections.push((wow64, values.clone()));
+                    }
+                    system_sections.push((key.subpath.clone(), values));
+                }
+                steam_kit::install_script::RegistryHive::CurrentUser => {
+                    user_sections.push((key.subpath.clone(), values));
+                }
+            }
+        }
+
+        let _ = wine::registry::apply_batch(&config.prefix.join("system.reg"), &system_sections);
+        let _ = wine::registry::apply_batch(&config.prefix.join("user.reg"), &user_sections);
+    }
+}
+
+fn is_protected_wine_subpath(subpath: &str) -> bool {
+    let lower = subpath.to_ascii_lowercase();
+    lower == r"software\wine" || lower.starts_with(r"software\wine\")
+}
+
+/// Returns the `Software\Wow6432Node\...` mirror path for `HKLM\Software\...`
+/// keys that are not already under `Wow6432Node` or `Classes`.
+fn wow64_mirror_subpath(subpath: &str) -> Option<String> {
+    let prefix = subpath.get(..9)?;
+    if !prefix.eq_ignore_ascii_case("software\\") {
+        return None;
+    }
+    let rest = &subpath[9..];
+    let lower = rest.to_ascii_lowercase();
+    if lower == "wow6432node"
+        || lower.starts_with("wow6432node\\")
+        || lower == "classes"
+        || lower.starts_with("classes\\")
+    {
+        return None;
+    }
+    Some(format!("Software\\Wow6432Node\\{rest}"))
 }
 
 impl wine::Storefront for Prefix<'_> {
@@ -124,6 +266,7 @@ impl wine::Storefront for Prefix<'_> {
                 let _ = std::os::unix::fs::symlink(&target, &link);
             }
         }
+        self.apply_install_script_registry(config);
         Ok(())
     }
 }

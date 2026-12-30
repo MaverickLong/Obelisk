@@ -126,6 +126,48 @@ struct GameBuildMenu: View {
     }
 }
 
+/// The trailing split-button menu on Play when a game ships multiple publisher
+/// launch options (such as a configuration tool or alternate renderer).
+struct GameLaunchOptionsMenu: View {
+    let options: [StoreLaunchOption]
+    let isAvailable: Bool
+    let launch: @MainActor (UInt32) -> Void
+    @State private var isHovered = false
+
+    private var title: String { L10n.string("ui.game.launch_options") }
+
+    private var menuOptions: [StorefrontMenuOption] {
+        options.map { option in
+            StorefrontMenuOption(
+                id: String(option.index),
+                title: option.title,
+                isSelected: option.isDefault
+            ) {
+                launch(option.index)
+            }
+        }
+    }
+
+    var body: some View {
+        StorefrontMenuButton(identifier: "game-launch-options", options: menuOptions, popoverSpacing: 8) {
+            Image(systemName: "chevron.down")
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(.white.opacity(isAvailable ? 1 : 0.6))
+                .padding(.trailing, 4)
+                .frame(width: 42, height: GameActionButton.buttonHeight)
+                .background(.white.opacity(isHovered && isAvailable ? 0.14 : 0))
+                .overlay(alignment: .leading) {
+                    Rectangle().fill(.white.opacity(0.35)).frame(width: 1, height: 24)
+                }
+                .contentShape(.rect)
+        }
+        .disabled(!isAvailable)
+        .onHover { isHovered = $0 }
+        .accessibilityLabel(title)
+        .help(title)
+    }
+}
+
 /// Switches a game's lower section between Launch Settings (default for
 /// installed Windows builds), Steam Workshop (when supported), and the
 /// storefront's News / About view.
