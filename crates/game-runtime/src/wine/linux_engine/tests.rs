@@ -2067,11 +2067,14 @@ fn a_prefix_whose_fonts_lead_to_the_mac_s_has_them_bound_in_its_guest() {
     fs::create_dir_all(config.prefix.join("drive_c/windows/Fonts")).unwrap();
     wine::fonts::furnish(&config.prefix, Path::new(FONTS));
 
-    // The link names the guest's folder, which the engine binds to the Mac's
-    // for the game, and for wineboot and the installers before it.
+    // The Fonts folder stays a writable directory whose files link into the
+    // guest's folder, which the engine binds to the Mac's for the game, and
+    // for wineboot and the installers before it.
+    let fonts_dir = config.prefix.join("drive_c/windows/Fonts");
+    assert!(fs::symlink_metadata(&fonts_dir).unwrap().is_dir());
     assert_eq!(
-        fs::read_link(config.prefix.join("drive_c/windows/Fonts")).unwrap(),
-        Path::new(FONTS)
+        fs::read_link(fonts_dir.join("Arial.ttf")).unwrap(),
+        Path::new(FONTS).join("Arial.ttf")
     );
     let target =
         wine::target::<Plain>(&config, &game(&install), &launched, HashMap::new(), None).unwrap();
