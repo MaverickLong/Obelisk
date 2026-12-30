@@ -12088,11 +12088,187 @@ final class QuestProTongueTracker {
     }
 }
 
+// MARK: - What of a VRChat avatar the face tracking sender writes to (VRCFaceTracking's rules)
+/// Which inputs of a VRChat avatar take face tracking, read the way VRCFaceTracking reads them, so
+/// an avatar built for it behaves the same here. Rules and the layout of VRChat's native face
+/// stream follow VRCFaceTracking (Apache-2.0, © benaclejames).
+enum VRCFTAvatar {
+    struct BinaryBinding {
+        let key: String
+        let bits: [(weight: Int, address: String)]
+        let negativeAddress: String?
+        let maxInt: Int
+    }
+
+    struct Inputs {
+        var floats: [(address: String, key: String)] = []
+        var binaries: [BinaryBinding] = []
+        var statuses: [(address: String, isEye: Bool)] = []
+        /// The avatar moves its eyes, or its eyelids, from parameters of its own. VRChat's native
+        /// eye tracking would move them a second time, so it is sent only to an avatar without them.
+        var takesGaze = false
+        var takesEyelids = false
+    }
+
+    private static let parametersPrefix = "/avatar/parameters/"
+    /// The parameters that say tracking is running; VRCFaceTracking takes them without a `v2/`.
+    private static let statusNames = ["EyeTrackingActive": true, "LipTrackingActive": false, "ExpressionTrackingActive": false]
+
+    /// The avatar's inputs among the `parameters` of its OSC file. A Unified Expressions parameter is
+    /// one whose name follows a `v2/` segment, whatever comes before it (`v2/JawOpen`,
+    /// `FT/v2/JawOpen`, and `FT/v2/JawOpen1` for a binary bit). A parameter that merely ends in such a
+    /// name is something else, such as what an avatar's own bridge computes from VRChat's native face
+    /// tracking: writing to it fights the avatar. Each parameter goes to the first address that
+    /// carries it, since an avatar may hold smoothed copies of it further down.
+    static func inputs(of parameters: [[String: Any]], known: Set<String>) -> Inputs {
+        struct Bits {
+            let key: String
+            var bits: [(Int, String)] = []
+            var negative: String?
+        }
+        var found = Inputs()
+        var floatKeys = Set<String>(), statusSeen = Set<String>()
+        var groups: [String: Bits] = [:]
+        var order: [String] = []
+
+        for parameter in parameters {
+            guard let input = parameter["input"] as? [String: Any],
+                  let address = input["address"] as? String,
+                  let type = input["type"] as? String,
+                  address.hasPrefix(parametersPrefix) else { continue }
+            let segments = address.dropFirst(parametersPrefix.count).split(separator: "/").map(String.init)
+            guard let leaf = segments.last else { continue }
+            if type == "Bool", let isEye = statusNames[leaf] {
+                if statusSeen.insert(leaf).inserted { found.statuses.append((address, isEye)) }
+                continue
+            }
+            guard segments.count >= 2, segments[segments.count - 2] == "v2" else { continue }
+
+            if type == "Float" {
+                if known.contains(leaf), floatKeys.insert(leaf).inserted { found.floats.append((address, leaf)) }
+            } else if type == "Bool" {
+                var base = leaf, weight: Int? = nil
+                if leaf.hasSuffix("Negative") {
+                    base = String(leaf.dropLast("Negative".count))
+                } else {
+                    let digits = String(leaf.reversed().prefix(while: { $0.isASCII && $0.isNumber }).reversed())
+                    guard let bit = Int(digits), bit > 0, bit & (bit - 1) == 0 else { continue }
+                    base = String(leaf.dropLast(digits.count))
+                    weight = bit
+                }
+                guard known.contains(base) else { continue }
+                let group = segments.dropLast().joined(separator: "/") + "/" + base
+                if groups[group] == nil {
+                    groups[group] = Bits(key: base)
+                    order.append(group)
+                }
+                if let weight { groups[group]?.bits.append((weight, address)) } else { groups[group]?.negative = address }
+            }
+        }
+
+        var binaryKeys = Set<String>()
+        for group in order {
+            guard let bits = groups[group], !bits.bits.isEmpty, binaryKeys.insert(bits.key).inserted else { continue }
+            let sorted = bits.bits.sorted { $0.0 < $1.0 }
+            found.binaries.append(BinaryBinding(
+                key: bits.key, bits: sorted.map { (weight: $0.0, address: $0.1) },
+                negativeAddress: bits.negative, maxInt: sorted.reduce(0) { $0 + $1.0 }
+            ))
+        }
+        let keys = found.floats.map(\.key) + found.binaries.map(\.key)
+        found.takesGaze = keys.contains { $0.contains("Eye") && ($0.contains("X") || $0.contains("Y")) }
+        found.takesEyelids = keys.contains { $0.contains("Eye") && ($0.contains("Open") || $0.contains("Lid")) }
+        return found
+    }
+
+    /// The port of VRChat's OSCQuery service, which its log names when the service starts.
+    static func oscQueryPort(inLog log: Data) -> Int? {
+        guard let marker = log.range(of: Data(" of type OSCQuery on ".utf8), options: .backwards) else { return nil }
+        var port = 0
+        for byte in log[marker.upperBound...].prefix(6) {
+            guard byte >= UInt8(ascii: "0"), byte <= UInt8(ascii: "9") else { break }
+            port = port * 10 + Int(byte - UInt8(ascii: "0"))
+        }
+        return (1...65535).contains(port) ? port : nil
+    }
+
+    /// Whether VRChat tracks the face of the avatar itself, from the answer of its OSCQuery service
+    /// for `/avatar`; nil when the answer does not tell. VRChat cuts the answer short when the
+    /// avatar's name is not ASCII, so an answer that is not whole JSON is searched for the flag.
+    static func nativeFaceTracking(inAvatarNode answer: Data) -> Bool? {
+        let name = "avatarfullfacetracking"
+        if let node = try? JSONSerialization.jsonObject(with: answer) as? [String: Any] {
+            guard let contents = node["CONTENTS"] as? [String: Any] else { return nil }
+            // A VRChat without native face tracking has no such node.
+            guard let flag = contents[name] as? [String: Any] else { return false }
+            return (flag["VALUE"] as? [Any])?.first as? Bool ?? false
+        }
+        let text = String(decoding: answer, as: UTF8.self)
+        guard let key = text.range(of: "\"\(name)\"") else { return nil }
+        let rest = text[key.upperBound...]
+        let node = String(rest[..<(rest.firstIndex(of: "}") ?? rest.endIndex)])
+        // OSCQuery gives a boolean as its value and, again, as its type: T or F.
+        for (pattern, yes) in [("\"VALUE\"\\s*:\\s*\\[\\s*(true|false)", "true"), ("\"TYPE\"\\s*:\\s*\"(T|F)\"", "T")] {
+            guard let regex = try? NSRegularExpression(pattern: pattern),
+                  let match = regex.firstMatch(in: node, range: NSRange(node.startIndex..., in: node)),
+                  let value = Range(match.range(at: 1), in: node) else { continue }
+            return node[value] == yes
+        }
+        return nil
+    }
+
+    /// VRChat's native face stream, `/tracking/face/v1`: one blob of 14 eye weights, then one weight
+    /// for each Unified Expressions shape in this order, each a byte from 0 to 255.
+    static let faceBlobSize = 102
+    static let faceBlobEyeBytes = 14
+    static let faceBlobShapes: [String] = [
+        "EyeSquintRight", "EyeSquintLeft", "EyeWideRight", "EyeWideLeft",
+        "BrowPinchRight", "BrowPinchLeft", "BrowLowererRight", "BrowLowererLeft",
+        "BrowInnerUpRight", "BrowInnerUpLeft", "BrowOuterUpRight", "BrowOuterUpLeft",
+        "NasalDilationRight", "NasalDilationLeft", "NasalConstrictRight", "NasalConstrictLeft",
+        "CheekSquintRight", "CheekSquintLeft", "CheekPuffRight", "CheekPuffLeft", "CheekSuckRight", "CheekSuckLeft",
+        "JawOpen", "JawRight", "JawLeft", "JawForward", "JawBackward", "JawClench", "JawMandibleRaise", "MouthClosed",
+        "LipSuckUpperRight", "LipSuckUpperLeft", "LipSuckLowerRight", "LipSuckLowerLeft", "LipSuckCornerRight", "LipSuckCornerLeft",
+        "LipFunnelUpperRight", "LipFunnelUpperLeft", "LipFunnelLowerRight", "LipFunnelLowerLeft",
+        "LipPuckerUpperRight", "LipPuckerUpperLeft", "LipPuckerLowerRight", "LipPuckerLowerLeft",
+        "MouthUpperUpRight", "MouthUpperUpLeft", "MouthUpperDeepenRight", "MouthUpperDeepenLeft", "NoseSneerRight", "NoseSneerLeft",
+        "MouthLowerDownRight", "MouthLowerDownLeft",
+        "MouthUpperRight", "MouthUpperLeft", "MouthLowerRight", "MouthLowerLeft",
+        "MouthCornerPullRight", "MouthCornerPullLeft", "MouthCornerSlantRight", "MouthCornerSlantLeft",
+        "MouthFrownRight", "MouthFrownLeft", "MouthStretchRight", "MouthStretchLeft",
+        "MouthDimpleRight", "MouthDimpleLeft", "MouthRaiserUpper", "MouthRaiserLower",
+        "MouthPressRight", "MouthPressLeft", "MouthTightenerRight", "MouthTightenerLeft",
+        "TongueOut", "TongueUp", "TongueDown", "TongueRight", "TongueLeft",
+        "TongueRoll", "TongueBendDown", "TongueCurlUp", "TongueSquish", "TongueFlat", "TongueTwistRight", "TongueTwistLeft",
+        "SoftPalateClose", "ThroatSwallow", "NeckFlexRight", "NeckFlexLeft"
+    ]
+
+    static func weightByte(_ weight: Float) -> UInt8 {
+        UInt8(max(0, min(1, weight)) * 255)
+    }
+
+    /// The gaze of both eyes into the stream's first eight bytes: for each eye how far it looks
+    /// outward, inward, up and down. `x` grows to the wearer's right and `y` upward, both as the
+    /// tangent of the angle, which is VRCFaceTracking's gaze.
+    static func packGaze(into blob: inout [UInt8], leftX: Float, leftY: Float, rightX: Float, rightY: Float) {
+        blob[0] = weightByte(rightX)
+        blob[1] = weightByte(-rightX)
+        blob[2] = weightByte(rightY)
+        blob[3] = weightByte(-rightY)
+        blob[4] = weightByte(-leftX)
+        blob[5] = weightByte(leftX)
+        blob[6] = weightByte(leftY)
+        blob[7] = weightByte(-leftY)
+    }
+}
+
 // MARK: - Quest Pro Eye & Face Tracking → VRCFaceTracking / VRChat OSC (127.0.0.1:9000)
 /// Receives binary packet 0x0C from the Obelisk VR Quest APK (XR_FB_eye_tracking_social +
-/// XR_FB_face_tracking2 70-expression weights) and streams both VRChat native eye tracking
-/// (`/tracking/eye/*`) and VRCFaceTracking v5 Unified Expressions (`FT/v2/*`, `v2/*`, plus
-/// automatic Jerry's Templates binary-bool discovery from VRChat's avatar OSC JSON).
+/// XR_FB_face_tracking2 70-expression weights) and streams it to VRChat as VRCFaceTracking v5
+/// does: Unified Expressions to the avatar's `v2/` parameters (`FT/v2/*`, `v2/*`, plus automatic
+/// Jerry's Templates binary-bool discovery from VRChat's avatar OSC JSON), VRChat native eye
+/// tracking (`/tracking/eye/*`) to an avatar without eye parameters of its own, and to an avatar
+/// whose face VRChat tracks itself nothing but the native face stream (`/tracking/face/v1`).
 final class VRCFaceTrackingOSC {
     static let shared = VRCFaceTrackingOSC()
 
@@ -12168,13 +12344,6 @@ final class VRCFaceTrackingOSC {
         let lastIdx: Int
     }
 
-    private struct BinaryBinding {
-        let key: String
-        let bits: [(weight: Int, address: String)]
-        let negativeAddress: String?
-        let maxInt: Int
-    }
-
     private let lock = NSLock()
     private var sock: Int32 = -1
     private var dest = sockaddr_in()
@@ -12199,6 +12368,18 @@ final class VRCFaceTrackingOSC {
     private var avatarBoolLast: [Bool] = []
     private var avatarBoolValid: [Bool] = []
     private var avatarLoadedName: String = ""
+    private var avatarTakesGaze = false
+    private var avatarTakesEyelids = false
+
+    /// VRChat tracks the face of the avatar worn itself: it gets the native face stream alone.
+    private var nativeFaceTracking = false
+    /// The avatar that was worn when VRChat was last asked.
+    private var nativeAvatarId: String?
+    /// VRChat's log that named the port of its OSCQuery service, and when to ask a service that
+    /// did not answer again.
+    private var oscQueryLog: (path: String, port: Int)?
+    private var oscQueryRetryAt: UInt64 = 0
+    private var faceBlob = [UInt8](repeating: 0, count: VRCFTAvatar.faceBlobSize)
 
     private let fallbackBindings: [ResolvedFloatBinding]
     private var fallbackFloatLast: [Float]
@@ -12217,6 +12398,10 @@ final class VRCFaceTrackingOSC {
 
     private static let oscLeftRightPitchYawHeader = oscPadBytes("/tracking/eye/LeftRightPitchYaw") + oscPadBytes(",ffff")
     private static let oscEyesClosedHeader = oscPadBytes("/tracking/eye/EyesClosedAmount") + oscPadBytes(",f")
+    private static let oscFaceBlobHeader = oscPadBytes("/tracking/face/v1") + oscPadBytes(",b")
+    /// The Unified Expressions value behind each shape of the native face stream; -1 for a shape
+    /// the headset does not give.
+    private static let faceBlobParams: [Int] = VRCFTAvatar.faceBlobShapes.map { UEParam.indexByName[$0] ?? -1 }
 
     private static let fallbackKeys: [String] = [
         "EyeLeftX", "EyeLeftY", "EyeRightX", "EyeRightY", "EyeX", "EyeY",
@@ -12349,12 +12534,15 @@ final class VRCFaceTrackingOSC {
         guard let prefixes = try? fm.contentsOfDirectory(at: base, includingPropertiesForKeys: nil) else { return }
 
         var candidates: [(url: URL, mtime: Date)] = []
+        var vrchatDirs: [URL] = []
         for pref in prefixes {
             for rel in ["prefix/drive_c/users", "drive_c/users"] {
                 let usersDir = pref.appendingPathComponent(rel)
                 guard let users = try? fm.contentsOfDirectory(at: usersDir, includingPropertiesForKeys: nil) else { continue }
                 for u in users {
-                    let oscDir = u.appendingPathComponent("AppData/LocalLow/VRChat/VRChat/OSC")
+                    let vrchatDir = u.appendingPathComponent("AppData/LocalLow/VRChat/VRChat")
+                    vrchatDirs.append(vrchatDir)
+                    let oscDir = vrchatDir.appendingPathComponent("OSC")
                     guard let usrDirs = try? fm.contentsOfDirectory(at: oscDir, includingPropertiesForKeys: nil) else { continue }
                     for usr in usrDirs {
                         let avDir = usr.appendingPathComponent("Avatars")
@@ -12371,6 +12559,7 @@ final class VRCFaceTrackingOSC {
                 }
             }
         }
+        applyNativeFaceTracking(queryNativeFaceTracking(vrchatDirs: vrchatDirs), avatarId: preferredAvatarId)
         guard let best = candidates.max(by: { $0.mtime < $1.mtime })?.url,
               var raw = try? Data(contentsOf: best) else { return }
         // VRChat writes avatar OSC JSON files with a UTF-8 BOM (EF BB BF)
@@ -12388,70 +12577,10 @@ final class VRCFaceTrackingOSC {
             "TongueFlat", "TongueDown"
         ])
 
-        var floatBindings: [(address: String, key: String)] = []
-        var statusBools: [(address: String, isEye: Bool)] = []
-        struct BinAccum {
-            var key: String
-            var bits: [(Int, String)] = []
-            var neg: String?
-        }
-        var binMap: [String: BinAccum] = [:]
-
-        for p in params {
-            guard let inp = p["input"] as? [String: Any],
-                  let addr = inp["address"] as? String,
-                  let typ = inp["type"] as? String,
-                  addr.hasPrefix("/avatar/parameters/") else { continue }
-            let tail = String(addr.dropFirst("/avatar/parameters/".count))
-            let comps = tail.split(separator: "/").map(String.init)
-            guard let leaf = comps.last else { continue }
-            let prefixPath = comps.dropLast().joined(separator: "/")
-
-            if typ == "Float", knownKeys.contains(leaf) {
-                floatBindings.append((addr, leaf))
-            } else if typ == "Bool" {
-                if leaf == "EyeTrackingActive" {
-                    statusBools.append((addr, true))
-                } else if leaf == "LipTrackingActive" {
-                    statusBools.append((addr, false))
-                } else if leaf.hasSuffix("Negative") {
-                    let baseKey = String(leaf.dropLast("Negative".count))
-                    if knownKeys.contains(baseKey) {
-                        let groupKey = prefixPath + "/" + baseKey
-                        var acc = binMap[groupKey] ?? BinAccum(key: baseKey)
-                        acc.neg = addr
-                        binMap[groupKey] = acc
-                    }
-                } else {
-                    var digits = ""
-                    var idx = leaf.endIndex
-                    while idx > leaf.startIndex {
-                        let prev = leaf.index(before: idx)
-                        if leaf[prev].isNumber { digits.insert(leaf[prev], at: digits.startIndex); idx = prev }
-                        else { break }
-                    }
-                    if !digits.isEmpty, let bitVal = Int(digits), bitVal > 0, (bitVal & (bitVal - 1)) == 0 {
-                        let baseKey = String(leaf[..<idx])
-                        if knownKeys.contains(baseKey) {
-                            let groupKey = prefixPath + "/" + baseKey
-                            var acc = binMap[groupKey] ?? BinAccum(key: baseKey)
-                            acc.bits.append((bitVal, addr))
-                            binMap[groupKey] = acc
-                        }
-                    }
-                }
-            }
-        }
-
-        let binaryBindings: [BinaryBinding] = binMap.values.compactMap { acc in
-            guard !acc.bits.isEmpty else { return nil }
-            let sorted = acc.bits.sorted { $0.0 < $1.0 }
-            let maxVal = sorted.reduce(0) { $0 + $1.0 }
-            return BinaryBinding(key: acc.key, bits: sorted, negativeAddress: acc.neg, maxInt: maxVal)
-        }
-
+        // An avatar without any of them keeps nothing of the avatar worn before it.
+        let inputs = VRCFTAvatar.inputs(of: params, known: knownKeys)
+        let floatBindings = inputs.floats, statusBools = inputs.statuses, binaryBindings = inputs.binaries
         let avName = (json["name"] as? String) ?? best.deletingPathExtension().lastPathComponent
-        guard !floatBindings.isEmpty || !binaryBindings.isEmpty else { return }
 
         var resolvedFloats: [ResolvedFloatBinding] = []
         resolvedFloats.reserveCapacity(floatBindings.count)
@@ -12508,6 +12637,8 @@ final class VRCFaceTrackingOSC {
         avatarBinaryBindings = resolvedBins
         avatarStatusBools = resolvedStatuses
         avatarLoadedName = avName
+        avatarTakesGaze = inputs.takesGaze
+        avatarTakesEyelids = inputs.takesEyelids
         if changed || avatarFloatLast.count != resolvedFloats.count {
             avatarFloatLast = [Float](repeating: 0, count: resolvedFloats.count)
             avatarFloatValid = [Bool](repeating: false, count: resolvedFloats.count)
@@ -12522,6 +12653,82 @@ final class VRCFaceTrackingOSC {
         lock.unlock()
         if changed {
             print("[vrcft] Matched VRChat avatar «\(avName)» (\(resolvedFloats.count) float, \(resolvedBins.count) binary FT params)")
+        }
+    }
+
+    /// Whether VRChat tracks the face of the avatar worn itself, asked of its OSCQuery service as
+    /// VRCFaceTracking asks; nil when VRChat did not tell. The service's port is in VRChat's log.
+    private func queryNativeFaceTracking(vrchatDirs: [URL]) -> Bool? {
+        let now = DispatchTime.now().uptimeNanoseconds
+        lock.lock()
+        let waiting = now < oscQueryRetryAt
+        let known = oscQueryLog
+        lock.unlock()
+        guard !waiting else { return nil }
+
+        var port = Int(env["VR_OSCQUERY_PORT"] ?? "")
+        if port == nil {
+            let fm = FileManager.default
+            var newest: (url: URL, mtime: Date)?
+            for dir in vrchatDirs {
+                guard let files = try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.contentModificationDateKey]) else { continue }
+                for f in files where f.pathExtension == "txt" && f.lastPathComponent.hasPrefix("output_log_") {
+                    let m = (try? f.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+                    if newest == nil || m > newest!.mtime { newest = (f, m) }
+                }
+            }
+            guard let log = newest?.url else { return nil }
+            if let known, known.path == log.path {
+                port = known.port
+            } else if let text = try? Data(contentsOf: log, options: .mappedIfSafe),
+                      let found = VRCFTAvatar.oscQueryPort(inLog: text) {
+                port = found
+                lock.lock()
+                oscQueryLog = (log.path, found)
+                lock.unlock()
+            }
+        }
+        guard let port, let url = URL(string: "http://127.0.0.1:\(port)/avatar") else { return nil }
+
+        let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 2)
+        let done = DispatchSemaphore(value: 0)
+        var answer: Data?
+        let task = URLSession.shared.dataTask(with: request) { data, response, _ in
+            if (response as? HTTPURLResponse)?.statusCode == 200 { answer = data }
+            done.signal()
+        }
+        task.resume()
+        if done.wait(timeout: .now() + 3) == .timedOut { task.cancel() }
+        guard let answer else {
+            // VRChat is not running, or runs with OSC off; its next start writes a new log.
+            lock.lock()
+            oscQueryLog = nil
+            oscQueryRetryAt = now + 30_000_000_000
+            lock.unlock()
+            return nil
+        }
+        return VRCFTAvatar.nativeFaceTracking(inAvatarNode: answer)
+    }
+
+    /// Takes VRChat's `answer` for the avatar worn. Without one, an avatar already asked about
+    /// stays as it was, and any other has its parameters written, as before VRChat could tell.
+    private func applyNativeFaceTracking(_ answer: Bool?, avatarId: String?) {
+        lock.lock()
+        let native = answer ?? (avatarId == nativeAvatarId && nativeFaceTracking)
+        let changed = native != nativeFaceTracking
+        nativeFaceTracking = native
+        nativeAvatarId = avatarId
+        if changed {
+            // Whatever was last written to the avatar's parameters is written again once they are.
+            for i in avatarFloatValid.indices { avatarFloatValid[i] = false }
+            for i in avatarBoolValid.indices { avatarBoolValid[i] = false }
+            for i in fallbackFloatValid.indices { fallbackFloatValid[i] = false }
+        }
+        lock.unlock()
+        if changed {
+            print(native
+                ? "[vrcft] VRChat tracks this avatar's face natively → /tracking/face/v1 only"
+                : "[vrcft] VRChat does not track this avatar's face natively → avatar parameters")
         }
     }
 
@@ -12613,15 +12820,18 @@ final class VRCFaceTrackingOSC {
             ueGen[idx] = curGen
         }
 
-        // 1. VRChat Native Eye Tracking OSC (works on ALL VRChat avatars)
-        if leftValid || rightValid {
+        // 1. VRChat Native Eye Tracking OSC, for an avatar that takes no eye parameters of its own:
+        // beside them the two move the same eyes, which then flicker. An avatar whose whole face
+        // VRChat tracks gets the native face stream below, and nothing else.
+        let native = nativeFaceTracking
+        if (leftValid || rightValid) && !native && !avatarTakesGaze {
             let lPitchVrc = max(-90, min(90, -useL.pitchUpRad * rad2deg))
             let lYawVrc = max(-90, min(90, useL.yawRad * rad2deg))
             let rPitchVrc = max(-90, min(90, -useR.pitchUpRad * rad2deg))
             let rYawVrc = max(-90, min(90, useR.yawRad * rad2deg))
             appendOscFloat4(Self.oscLeftRightPitchYawHeader, lPitchVrc, lYawVrc, rPitchVrc, rYawVrc, fd: fd)
         }
-        if faceValid {
+        if faceValid && !native && !avatarTakesEyelids {
             let closedAvg = clamp01((rawWeights[12] + rawWeights[13]) * 0.5)
             appendOscFloat1(Self.oscEyesClosedHeader, closedAvg, fd: fd)
         }
@@ -12806,7 +13016,23 @@ final class VRCFaceTrackingOSC {
             }
         }
 
-        if !avatarFloatBindings.isEmpty || !avatarBinaryBindings.isEmpty {
+        if native {
+            // 3. VRChat's native face stream. What the headset did not give this time stays as
+            // it last was, as a parameter does.
+            if leftValid || rightValid {
+                VRCFTAvatar.packGaze(into: &faceBlob, leftX: tanf(useL.yawRad), leftY: tanf(useL.pitchUpRad),
+                                     rightX: tanf(useR.yawRad), rightY: tanf(useR.pitchUpRad))
+            }
+            if faceValid {
+                faceBlob[8] = VRCFTAvatar.weightByte(ueValues[UEParam.EyeClosedRight.rawValue])
+                faceBlob[9] = VRCFTAvatar.weightByte(ueValues[UEParam.EyeClosedLeft.rawValue])
+                for (shape, param) in Self.faceBlobParams.enumerated() {
+                    faceBlob[VRCFTAvatar.faceBlobEyeBytes + shape] =
+                        param >= 0 && ueGen[param] == curGen ? VRCFTAvatar.weightByte(ueValues[param]) : 0
+                }
+            }
+            appendOscBlob(Self.oscFaceBlobHeader, faceBlob, fd: fd)
+        } else if !avatarFloatBindings.isEmpty || !avatarBinaryBindings.isEmpty {
             for s in avatarStatusBools {
                 let val = s.isEye ? (leftValid || rightValid) : faceValid
                 if forceRefresh || !avatarBoolValid[s.lastIdx] || avatarBoolLast[s.lastIdx] != val {
@@ -12910,6 +13136,18 @@ final class VRCFaceTrackingOSC {
         appendBE32(f1.bitPattern)
         appendBE32(f2.bitPattern)
         appendBE32(f3.bitPattern)
+        bundleCount += 1
+    }
+
+    private func appendOscBlob(_ header: [UInt8], _ blob: [UInt8], fd: Int32) {
+        let padding = (4 - blob.count % 4) % 4
+        let msgLen = header.count + 4 + blob.count + padding
+        if bundleCount > 0 && bundleBuf.count + 4 + msgLen > 1200 { flushBundle(fd: fd) }
+        appendBE32(UInt32(msgLen))
+        bundleBuf.append(contentsOf: header)
+        appendBE32(UInt32(blob.count))
+        bundleBuf.append(contentsOf: blob)
+        bundleBuf.append(contentsOf: [UInt8](repeating: 0, count: padding))
         bundleCount += 1
     }
 
