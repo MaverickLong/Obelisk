@@ -289,7 +289,7 @@ struct StageOrigin {
 	void observe(const TrackingSample & sample);
 };
 // VRmin 0x0C payload, including the tag. Returns false for missing/invalid data.
-bool build_face_packet(std::span<const uint8_t> frame, std::vector<uint8_t> & packet);
+bool build_face_packet(std::span<const uint8_t> frame, std::vector<uint8_t> & packet, bool android_xr_tongue = false);
 void build_pose_json(uint32_t seq, const TrackingSample & t, float ipd, const std::array<FovRad, 2> & fov,
 					 std::array<EyePose, 2> & eyes_out, std::string & scratch, FovJsonCache * fov_cache = nullptr, float stage_lift = 0,
                      bool use_touch = false);

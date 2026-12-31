@@ -719,8 +719,9 @@ void StageOrigin::observe(const TrackingSample & sample)
 // VD EyeState follows the body joints. Two validity bytes and padding precede
 // two 28-byte poses (xyzw, xyz), then two confidences. FaceState follows
 // with validity, eye-following validity, padding, 70 weights and 2 confidences.
+// Bit 3 of the packet's flags tells the renderer the tongue is Android XR's.
 // Copy only the fields consumed by VRCFaceTrackingOSC, never the raw frame.
-bool build_face_packet(std::span<const uint8_t> frame, std::vector<uint8_t> & packet)
+bool build_face_packet(std::span<const uint8_t> frame, std::vector<uint8_t> & packet, bool android_xr_tongue)
 {
 	packet.clear();
 	if (frame.size() != frame_data_eye && frame.size() != frame_data_face)
@@ -746,7 +747,7 @@ bool build_face_packet(std::span<const uint8_t> frame, std::vector<uint8_t> & pa
 	}
 	if (expressions)
 	{
-		packet[1] |= 4;
+		packet[1] |= android_xr_tongue ? 4 | 8 : 4;
 		packet[2] = 70;
 		for (size_t i = 0; i < 70; ++i)
 			put(packet, 44 + 4 * i, unit(get<float>(frame, face + 4 + 4 * i)));
