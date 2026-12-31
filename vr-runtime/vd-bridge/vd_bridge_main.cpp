@@ -5,7 +5,7 @@
 //                             0x04 dual  [poseId:u32be][isIdr:u8][encMsX10:u16be][eye0Len:u32be][eye0][eye1]
 //                             0x05 desk  [streamIdx:u8][isIdr:u8][encMsX10:u16be][w:u16be][h:u16be][annexB]
 //                             0x02 audio [rate:u32be][raw stereo S16LE PCM]
-//                             0x03 ctrl  JSON {"type":"disconnect"|"pair"|"haptic"|"reconfigure"|"set_source"|"desktop_config"|"games",...}
+//                             0x03 ctrl  JSON {"type":"disconnect"|"pair"|"haptic"|"reconfigure"|"set_source"|"desktop_config"|"games"|"space_drag",...}
 //   Out (bridge -> renderer): 0x10 quest msg (JSON {"type":"pose",...}, {"type":"vd_input",...}, or [0x0B][mic 48kHz mono PCM])
 //                             0x11 status JSON
 
@@ -1327,6 +1327,18 @@ public:
 			if (emit_fg)
 				emit_spacewarp_state(conn, half, sw);
 		}
+		else if (type == "space_drag")
+		{
+			const int mode = int(s.number("mode").value_or(0));
+			const auto reset = int64_t(s.number("reset").value_or(0));
+			std::lock_guard lk(space_drag_mutex);
+			space_drag_mode = mode >= 0 && mode <= int(SpaceDragMode::double_tap_y) ? SpaceDragMode(mode) : SpaceDragMode::off;
+			if (reset != space_drag_reset)
+			{
+				space_drag_reset = reset;
+				space_drag.offset = {};
+			}
+		}
 		else if (type == "reconfigure")
 		{
 			bool changed = false;
@@ -1549,6 +1561,11 @@ private:
 	std::string peer_ip;
 
 	std::mutex ring_mutex;
+	// Kept for the life of the bridge, so the dragged playspace survives a headset reconnect.
+	std::mutex space_drag_mutex;
+	SpaceDrag space_drag;
+	SpaceDragMode space_drag_mode = SpaceDragMode::off;
+	int64_t space_drag_reset = 0;
 	std::array<PoseEntry, 64> pose_ring{};
 	size_t pose_ring_pos = 0;
 	std::atomic<uint32_t> pose_seq{0};
@@ -2725,8 +2742,15 @@ private:
 				// driver_vrmin always exposes the Oculus Touch profile. Apply the aim-to-grip
 				// conversion unconditionally for physical controllers (hand tracking is
 				// excluded inside build_pose_json).
+				Vec3 drag;
+				{
+					std::lock_guard lk(space_drag_mutex);
+					const bool vr = active_source.load(std::memory_order_acquire) == Source::vr;
+					space_drag.update(vr ? space_drag_mode : SpaceDragMode::off, *sample, now_ns());
+					drag = space_drag.offset;
+				}
 				build_pose_json(next_id, *sample, cur_ipd, cur_fov, eye_poses, pose_scratch, &fov_cache, stage.lift,
-				                true);
+				                true, drag);
 				// Report each outcome once per hand per connection, without logging poses.
 				for (int h = 0; h < 2; ++h)
 				{

@@ -13741,6 +13741,14 @@ final class VDLink {
     private var desktopNeedKey: [UInt8: Bool] = [:]
     private var desktopIdrRequested = false
     private var spacewarpMode = env["VR_VD_SSW"] ?? "headset"
+    // Playspace drag is the bridge's job here: no VRmin headset is there to do it.
+    private let spaceDragFile = WatchedFileCache<String?>(path: "space-drag.txt", initial: nil) { txt, _ in
+        guard let parts = txt?.trimmingCharacters(in: .whitespacesAndNewlines).components(separatedBy: "\t"),
+              parts.count >= 2, let mode = Int(parts[0]) else { return nil }
+        let reset = parts.count >= 3 ? Int(parts[2]) ?? 0 : 0
+        return "{\"type\":\"space_drag\",\"mode\":\(mode),\"reset\":\(reset)}"
+    }
+    private var sentSpaceDrag: String?
 
     var isConnected: Bool { lock.lock(); defer { lock.unlock() }; return _connected }
     var negotiatedHevc: Bool { lock.lock(); defer { lock.unlock() }; return _negotiatedHevc }
@@ -13878,6 +13886,7 @@ final class VDLink {
             self.lock.lock()
             self.ipcAccepted = true
             self.clientFD = cfd
+            self.sentSpaceDrag = nil
             self.lock.unlock()
             self.cmdDeliverer.markDirty()
             self.pollCommandFile()
@@ -14298,6 +14307,17 @@ final class VDLink {
             self.lock.lock(); defer { self.lock.unlock() }
             return self.clientFD
         }
+        sendSpaceDrag()
+    }
+
+    /// Passes the playspace drag binding and reset counter on to the bridge when either changes.
+    private func sendSpaceDrag() {
+        guard let json = spaceDragFile.get() else { return }
+        lock.lock()
+        let changed = clientFD >= 0 && json != sentSpaceDrag
+        if changed { sentSpaceDrag = json }
+        lock.unlock()
+        if changed { sendControlJSON(Data(json.utf8)) }
     }
 }
 

@@ -868,6 +868,73 @@ void test_e2e_bridge(const char * bridge_path)
 		check(v_ch.read_exact(skip1.data(), skip1.size(), 2000), "skip P eye1");
 	}
 
+	// Playspace drag: the game receives dragged poses, the video frame keeps the tracked one.
+	{
+		auto control = [&](std::string_view json) {
+			send_ipc(ipc_fd, 0x03, {reinterpret_cast<const uint8_t *>(json.data()), json.size()});
+			usleep(20'000);
+		};
+		auto pose_for = [&](const TrackingSample & sample) {
+			auto raw = encode_tracking(sample, frame_data_base);
+			std::vector<uint8_t> packed(size_t(LZ4_compressBound(int(raw.size()))));
+			int size = LZ4_compress_default((const char *)raw.data(), (char *)packed.data(), int(raw.size()), int(packed.size()));
+			uint64_t sum = XXH3_64bits(raw.data(), raw.size());
+			std::vector<uint8_t> pkt(frame_data_prefix + size_t(size));
+			memcpy(pkt.data(), &size, 4);
+			memcpy(pkt.data() + 4, &sum, 8);
+			memcpy(pkt.data() + frame_data_prefix, packed.data(), size_t(size));
+			check(size > 0 and d_ch.send(pkt), "send drag tracking frame");
+			for (int i = 0; i < 6; ++i)
+			{
+				uint8_t tag = 0;
+				std::vector<uint8_t> body;
+				check(recv_ipc(ipc_fd, tag, body), "recv drag pose");
+				std::string json(body.begin(), body.end());
+				if (tag == 0x10 and json.starts_with("{\"type\":\"pose\""))
+					return json;
+			}
+			return std::string();
+		};
+		control("{\"type\":\"space_drag\",\"mode\":1,\"reset\":3}");
+		TrackingSample held = ts;
+		held.frame_index = 4300;
+		held.controller[0].tracked = controller_tracked;
+		held.controller[0].position = {0.2f, 1.0f, -0.3f};
+		held.input.buttons = button_left_thumb;
+		pose_for(held);
+		held.frame_index = 4301;
+		held.controller[0].position = {0.3f, 1.1f, -0.4f};
+		auto dragged = pose_for(held);
+		auto xr = parse_json_array(dragged, "\"xr\":[");
+		check(xr.size() == 77 and std::abs(xr[2] - 1.5) < 2e-5 and std::abs(xr[3] + 0.1) < 2e-5 and
+		      std::abs(xr[31] - 0.2) < 2e-5 and std::abs(xr[32] - 1.0) < 2e-5 and std::abs(xr[33] + 0.3) < 2e-5,
+		      "held stick drags the poses sent to the game");
+
+		const uint32_t id = uint32_t(std::stoul(dragged.substr(dragged.find("\"id\":") + 5)));
+		vip[0] = uint8_t(id >> 24); vip[1] = uint8_t(id >> 16); vip[2] = uint8_t(id >> 8); vip[3] = uint8_t(id);
+		send_ipc(ipc_fd, 0x04, vip);
+		uint8_t tag = 0;
+		FrameMetadata dmd{};
+		SliceHeader dsh{};
+		check(v_ch.read_exact(&tag, 1, 2000) and tag == tag_frame and v_ch.read_exact(&dmd, sizeof dmd, 2000), "recv dragged frame");
+		std::vector<uint8_t> skip(size_t(dmd.data_size));
+		check(v_ch.read_exact(skip.data(), skip.size(), 2000) and v_ch.read_exact(&tag, 1, 2000) and tag == tag_slice and
+		      v_ch.read_exact(&dsh, sizeof dsh, 2000), "recv dragged frame slice");
+		skip.resize(size_t(dsh.data_size));
+		check(v_ch.read_exact(skip.data(), skip.size(), 2000), "skip dragged frame eye1");
+		check(dmd.frame_index == 4301 and std::abs(dmd.pose.eye[0].position.y - 1.6f) < 1e-5 and
+		      std::abs(dmd.pose.eye[0].position.z + 0.2f) < 1e-5, "Virtual Desktop reprojects from the tracked pose");
+
+		held.frame_index = 4302;
+		held.input.buttons = 0;
+		xr = parse_json_array(pose_for(held), "\"xr\":[");
+		check(xr.size() == 77 and std::abs(xr[2] - 1.5) < 2e-5, "the playspace stays dragged after release");
+		control("{\"type\":\"space_drag\",\"mode\":0,\"reset\":4}");
+		held.frame_index = 4303;
+		xr = parse_json_array(pose_for(held), "\"xr\":[");
+		check(xr.size() == 77 and std::abs(xr[2] - 1.6) < 2e-5 and std::abs(xr[3] + 0.2) < 2e-5, "reset request restores the playspace");
+	}
+
 	// Force key frame -> verify request_idr over IPC 0x11
 	check(c_ch.send(control_message(Msg::force_key_frame, "")), "send force_key_frame");
 	bool got_idr_req = false;
@@ -1243,6 +1310,148 @@ void test_stick_scroll()
 	printf("[test] VD stick scroll: PASS\n");
 }
 
+void test_space_drag()
+{
+	constexpr int64_t ms = 1'000'000;
+	int64_t now = 1'000'000'000;
+	TrackingSample s;
+	s.head.tracked = true;
+	s.head.position = {0, 1.6f, 0};
+	for (auto & c : s.controller)
+	{
+		c.tracked = controller_tracked;
+		c.position = {0.2f, 1, -0.3f};
+	}
+	auto near = [](Vec3 v, float x, float y, float z) {
+		return std::abs(v.x - x) < 1e-5 && std::abs(v.y - y) < 1e-5 && std::abs(v.z - z) < 1e-5;
+	};
+	// One sample 10 ms later, with the given buttons and the hand moved by (dx, dy, dz).
+	SpaceDrag drag;
+	SpaceDragMode mode = SpaceDragMode::left_stick;
+	int hand = 0;
+	auto step = [&](uint16_t buttons, float dx = 0, float dy = 0, float dz = 0) {
+		now += 10 * ms;
+		s.input.buttons = buttons;
+		auto & p = s.controller[hand].position;
+		p = {p.x + dx, p.y + dy, p.z + dz};
+		drag.update(mode, s, now);
+	};
+
+	step(0, 0.5f);
+	check(near(drag.offset, 0, 0, 0), "hand moves freely without the binding");
+	step(button_left_thumb);
+	step(button_left_thumb, 0.1f, 0.05f, -0.15f);
+	check(near(drag.offset, -0.1f, -0.05f, 0.15f), "held stick drags the playspace with the hand");
+	step(0, 0.4f);
+	check(near(drag.offset, -0.1f, -0.05f, 0.15f), "released stick leaves the playspace in place");
+
+	// The game gets the dragged poses. Virtual Desktop keeps the tracked ones.
+	std::array<EyePose, 2> eyes{};
+	std::string json;
+	s.valid_joints[1] = TrackingSample::joint_count;
+	for (auto & joint : s.joints[1]) joint.position = {0.3f, 1.1f, -0.4f};
+	build_pose_json(1, s, 0.064f, kDefaultFov, eyes, json, nullptr, 0.5f, true, drag.offset);
+	auto xr = parse_json_array(json, "\"xr\":[");
+	auto joints = parse_json_array(json, "\"hj1\":[");
+	check(std::abs(eyes[0].position.y - 1.6f) < 1e-5 && std::abs(eyes[0].position.z) < 1e-5,
+	      "reprojection pose is not dragged");
+	check(xr.size() == 77 && std::abs(xr[1] + 0.132) < 2e-5 && std::abs(xr[2] - 2.05) < 2e-5 && std::abs(xr[3] - 0.15) < 2e-5,
+	      "eyes are dragged on top of the floor lift");
+	check(std::abs(xr[31] - (s.controller[0].position.x - 0.1)) < 2e-5 && std::abs(xr[32] - 1.5) < 2e-5 &&
+	      std::abs(xr[33] + 0.3) < 2e-5, "controllers are dragged");
+	check(joints.size() == 7 * 26 && std::abs(joints[0] - 0.2) < 2e-5 && std::abs(joints[1] - 1.55) < 2e-5 &&
+	      std::abs(joints[2] + 0.25) < 2e-5, "hand joints are dragged");
+	s.valid_joints[1] = 0;
+
+	// Another hold moves on from where the last one ended.
+	now += 1000 * ms;
+	step(button_left_thumb);
+	step(button_left_thumb, 0.1f);
+	step(0);
+	check(near(drag.offset, -0.2f, -0.05f, 0.15f), "a second drag adds to the first");
+	now += 1000 * ms;
+	step(button_left_thumb);
+	step(0);
+	now += 100 * ms;
+	step(button_left_thumb);
+	check(near(drag.offset, 0, 0, 0), "double click resets the playspace");
+	step(button_left_thumb, 0.3f);
+	check(near(drag.offset, 0, 0, 0), "the resetting click does not drag");
+	step(0);
+
+	// A press that moved the hand is a drag, even if another follows quickly.
+	now += 1000 * ms;
+	step(button_left_thumb);
+	step(button_left_thumb, 0.2f);
+	step(0);
+	step(button_left_thumb);
+	check(near(drag.offset, -0.2f, 0, 0), "quick second drag is not a reset");
+	step(0);
+
+	// Lost tracking and tracking jumps move nothing.
+	now += 1000 * ms;
+	step(button_left_thumb);
+	s.controller[0].tracked = 0;
+	step(button_left_thumb, 0.1f);
+	s.controller[0].tracked = controller_tracked;
+	step(button_left_thumb, 0.1f);
+	step(button_left_thumb, 2);
+	check(near(drag.offset, -0.2f, 0, 0), "untracked hand and tracking jump are ignored");
+	step(button_left_thumb, 0.1f);
+	check(near(drag.offset, -0.3f, 0, 0), "drag resumes after a jump");
+	step(0);
+
+	// Grip + face button: the face button alone does nothing.
+	now += 1000 * ms;
+	mode = SpaceDragMode::right_grip_a;
+	hand = 1;
+	step(button_a);
+	step(button_a, 0.1f);
+	check(near(drag.offset, -0.3f, 0, 0), "binding change keeps the offset, A without Grip does not drag");
+	step(0);
+	now += 1000 * ms;
+	s.input.grip[1] = 255;
+	step(button_a);
+	step(button_a, 0, 0.1f);
+	check(near(drag.offset, -0.3f, -0.1f, 0), "Grip + A drags with the right hand");
+	s.input.grip[1] = 0;
+	step(button_a, 0, 0.1f);
+	check(near(drag.offset, -0.3f, -0.1f, 0), "releasing Grip ends the drag");
+	step(0);
+
+	// Double tap: only the second press of a double tap drags.
+	now += 1000 * ms;
+	mode = SpaceDragMode::double_tap_b;
+	step(button_b);
+	step(button_b, 0.1f);
+	step(0);
+	check(near(drag.offset, -0.3f, -0.1f, 0), "single B press does not drag");
+	now += 1000 * ms;
+	step(button_b);
+	step(0);
+	now += 100 * ms;
+	step(button_b);
+	step(button_b, 0, 0, 0.1f);
+	check(near(drag.offset, -0.3f, -0.1f, -0.1f), "double tap B and hold drags");
+	step(0);
+	step(button_b);
+	step(button_b, 0.1f);
+	check(near(drag.offset, -0.3f, -0.1f, -0.1f), "a third tap starts a new double tap");
+	step(0);
+	now += 1000 * ms;
+	mode = SpaceDragMode::double_tap_y;
+	hand = 0;
+	step(button_y);
+	step(0);
+	step(button_y);
+	step(button_y, 0.1f);
+	check(near(drag.offset, -0.4f, -0.1f, -0.1f), "double tap Y drags with the left hand");
+	mode = SpaceDragMode::off;
+	step(button_y, 0.1f);
+	check(near(drag.offset, -0.4f, -0.1f, -0.1f), "switching off ends the drag and keeps the offset");
+	printf("[test] Playspace drag: PASS\n");
+}
+
 void test_desktop_wire_and_input()
 {
 	// Verify exact RawInputState field offsets & round-trip encode/decode
@@ -1582,6 +1791,7 @@ int main(int argc, char ** argv)
 	test_pose_json_and_annexb_bench();
 	test_discovery_offers_and_accounts();
 	test_stick_scroll();
+	test_space_drag();
 	test_desktop_wire_and_input();
 	if (argc >= 2)
 	{

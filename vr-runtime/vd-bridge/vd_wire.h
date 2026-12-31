@@ -288,10 +288,36 @@ struct StageOrigin {
 	float lift = 0;
 	void observe(const TrackingSample & sample);
 };
+// Playspace drag bindings, numbered as Obelisk FX stores them.
+enum class SpaceDragMode : uint8_t
+{
+	off = 0,
+	left_stick = 1,
+	right_stick = 2,
+	left_grip_x = 3,
+	right_grip_a = 4,
+	double_tap_b = 5,
+	double_tap_y = 6,
+};
+// Moves the playspace with the hand while the binding is held. A stick click or
+// Grip with a face button drags while held, and a double tap resets. B and Y
+// drag from the second press of a double tap, for as long as it is held.
+struct SpaceDrag
+{
+	// Added to every pose the game and lobby receive.
+	Vec3 offset;
+	void update(SpaceDragMode mode, const TrackingSample & sample, int64_t now_ns);
+
+private:
+	SpaceDragMode mode = SpaceDragMode::off;
+	bool down = false, dragging = false, anchored = false;
+	int64_t tap_ns = 0;
+	Vec3 tap_offset, anchor;
+};
 // VRmin 0x0C payload, including the tag. Returns false for missing/invalid data.
 bool build_face_packet(std::span<const uint8_t> frame, std::vector<uint8_t> & packet);
 void build_pose_json(uint32_t seq, const TrackingSample & t, float ipd, const std::array<FovRad, 2> & fov,
 					 std::array<EyePose, 2> & eyes_out, std::string & scratch, FovJsonCache * fov_cache = nullptr, float stage_lift = 0,
-                     bool use_touch = false);
+                     bool use_touch = false, Vec3 drag = {});
 void annexb_to_avcc(std::span<const uint8_t> annexb, std::vector<uint8_t> & out);
 } // namespace obelisk::vd

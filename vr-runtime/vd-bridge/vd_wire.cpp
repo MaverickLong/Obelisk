@@ -716,6 +716,66 @@ void StageOrigin::observe(const TrackingSample & sample)
 	}
 }
 
+void SpaceDrag::update(SpaceDragMode new_mode, const TrackingSample & sample, int64_t now_ns)
+{
+	constexpr int64_t double_tap_ns = 400'000'000;
+	// A double tap resets only if the hand stayed still between the two presses.
+	constexpr float still_m = 0.03f;
+	// A longer step between two samples is a tracking jump, not the hand.
+	constexpr float jump_m = 0.25f;
+	if (new_mode != mode)
+	{
+		const Vec3 kept = offset;
+		*this = {};
+		offset = kept;
+		mode = new_mode;
+	}
+	const auto & in = sample.input;
+	const bool left_grip = (in.buttons & button_left_grip) || in.grip[0] >= 128;
+	const bool right_grip = (in.buttons & button_right_grip) || in.grip[1] >= 128;
+	int hand = 0;
+	bool pressed = false, on_double_tap = false;
+	switch (mode)
+	{
+		case SpaceDragMode::off: break;
+		case SpaceDragMode::left_stick: pressed = in.buttons & button_left_thumb; break;
+		case SpaceDragMode::right_stick: hand = 1; pressed = in.buttons & button_right_thumb; break;
+		case SpaceDragMode::left_grip_x: pressed = left_grip && (in.buttons & button_x); break;
+		case SpaceDragMode::right_grip_a: hand = 1; pressed = right_grip && (in.buttons & button_a); break;
+		case SpaceDragMode::double_tap_b: hand = 1; on_double_tap = true; pressed = in.buttons & button_b; break;
+		case SpaceDragMode::double_tap_y: on_double_tap = true; pressed = in.buttons & button_y; break;
+	}
+	if (pressed && !down)
+	{
+		const bool second = tap_ns && now_ns - tap_ns <= double_tap_ns;
+		const Vec3 moved{offset.x - tap_offset.x, offset.y - tap_offset.y, offset.z - tap_offset.z};
+		const bool reset = !on_double_tap && second && std::hypot(moved.x, moved.y, moved.z) <= still_m;
+		if (reset)
+			offset = {};
+		dragging = on_double_tap ? second : !reset;
+		// A gesture that used both taps is over; any other press may start one.
+		tap_ns = (on_double_tap ? second : reset) ? 0 : now_ns;
+		tap_offset = offset;
+		anchored = false;
+	}
+	else if (!pressed)
+		dragging = false;
+	down = pressed;
+	if (!dragging)
+		return;
+	const auto & cp = sample.controller[hand];
+	if (!(cp.tracked & controller_tracked) || !valid_pose(cp.orientation, cp.position))
+	{
+		anchored = false;
+		return;
+	}
+	const Vec3 step{cp.position.x - anchor.x, cp.position.y - anchor.y, cp.position.z - anchor.z};
+	if (anchored && std::hypot(step.x, step.y, step.z) <= jump_m)
+		offset = {offset.x - step.x, offset.y - step.y, offset.z - step.z};
+	anchor = cp.position;
+	anchored = true;
+}
+
 // VD EyeState follows the body joints. Two validity bytes and padding precede
 // two 28-byte poses (xyzw, xyz), then two confidences. FaceState follows
 // with validity, eye-following validity, padding, 70 weights and 2 confidences.
@@ -757,7 +817,8 @@ bool build_face_packet(std::span<const uint8_t> frame, std::vector<uint8_t> & pa
 }
 
 void build_pose_json(uint32_t seq, const TrackingSample & t, float ipd, const std::array<FovRad, 2> & fov,
-					 std::array<EyePose, 2> & eyes_out, std::string & scratch, FovJsonCache * fov_cache, float stage_lift, bool use_touch)
+					 std::array<EyePose, 2> & eyes_out, std::string & scratch, FovJsonCache * fov_cache, float stage_lift, bool use_touch,
+					 Vec3 drag)
 {
 	FovJsonCache local_cache;
 	FovJsonCache & cache = fov_cache ? *fov_cache : local_cache;
@@ -767,8 +828,9 @@ void build_pose_json(uint32_t seq, const TrackingSample & t, float ipd, const st
 	Quat hq = head_ok ? norm_quat(t.head.orientation) : Quat{0, 0, 0, 1};
 	Vec3 hp = head_ok ? t.head.position : Vec3{0, 1.5f, 0};
 	// eyes_out goes back to VD for reprojection in its original tracking space.
-	// Only the game and lobby receive the floor-relative coordinates.
-	const float lift = head_ok ? stage_lift : 0.f;
+	// Only the game and lobby receive the floor-relative, dragged coordinates.
+	const Vec3 shift{drag.x, drag.y + stage_lift, drag.z};
+	const Vec3 head_shift = head_ok ? shift : Vec3{};
 	float half_ipd = std::clamp(ipd * 0.5f, 0.025f, 0.042f);
 	for (int e = 0; e < 2; ++e)
 	{
@@ -788,7 +850,7 @@ void build_pose_json(uint32_t seq, const TrackingSample & t, float ipd, const st
 		if (e == 1)
 			scratch.push_back(',');
 		auto stage_eye = eyes_out[e].position;
-		stage_eye.y += lift;
+		stage_eye = {stage_eye.x + head_shift.x, stage_eye.y + head_shift.y, stage_eye.z + head_shift.z};
 		build_view_matrix(eyes_out[e].orientation, stage_eye, vmat);
 		scratch.append(cache.proj_prefix[e]);
 		for (int i = 0; i < 16; ++i)
@@ -803,9 +865,9 @@ void build_pose_json(uint32_t seq, const TrackingSample & t, float ipd, const st
 	scratch.append("],\"xr\":[1");
 	for (int e = 0; e < 2; ++e)
 	{
-		scratch.push_back(','); append_f32(scratch, eyes_out[e].position.x);
-		scratch.push_back(','); append_f32(scratch, eyes_out[e].position.y + lift);
-		scratch.push_back(','); append_f32(scratch, eyes_out[e].position.z);
+		scratch.push_back(','); append_f32(scratch, eyes_out[e].position.x + head_shift.x);
+		scratch.push_back(','); append_f32(scratch, eyes_out[e].position.y + head_shift.y);
+		scratch.push_back(','); append_f32(scratch, eyes_out[e].position.z + head_shift.z);
 		scratch.push_back(','); append_f32(scratch, eyes_out[e].orientation.x);
 		scratch.push_back(','); append_f32(scratch, eyes_out[e].orientation.y);
 		scratch.push_back(','); append_f32(scratch, eyes_out[e].orientation.z);
@@ -832,7 +894,7 @@ void build_pose_json(uint32_t seq, const TrackingSample & t, float ipd, const st
 		Quat cq = aim ? aim->orientation : norm_quat(cp.orientation);
 		Vec3 cpos = aim ? aim->position : cp.position;
 		scratch.append(",1", 2);
-		cpos.y += stage_lift;
+		cpos = {cpos.x + shift.x, cpos.y + shift.y, cpos.z + shift.z};
 		auto append_pose = [&](Vec3 pos, Quat orientation) {
 			for (float value : {pos.x, pos.y, pos.z, orientation.x, orientation.y, orientation.z, orientation.w})
 			{
@@ -850,7 +912,7 @@ void build_pose_json(uint32_t seq, const TrackingSample & t, float ipd, const st
 			const float z = h == 0 ? -w : w;
 			const Vec3 d = rotate_vec(q, {0, -0.02f, 0});
 			const auto & p = palm.position;
-			append_pose({p.x+d.x, p.y+d.y+stage_lift, p.z+d.z},
+			append_pose({p.x+d.x+shift.x, p.y+d.y+shift.y, p.z+d.z+shift.z},
 			            {q.x*w + q.y*z, q.y*w - q.x*z, q.z*w + q.w*z, q.w*w - q.z*z});
 		}
 		// Treat VD's single tracked Touch pose as aim. VRmin sends grip first, then aim.
@@ -897,7 +959,7 @@ void build_pose_json(uint32_t seq, const TrackingSample & t, float ipd, const st
 		{
 			const auto & p = joint.position;
 			const auto & q = joint.orientation;
-			for (float value : {p.x, p.y + stage_lift, p.z, q.x, q.y, q.z, q.w})
+			for (float value : {p.x + shift.x, p.y + shift.y, p.z + shift.z, q.x, q.y, q.z, q.w})
 			{
 				if (!first) scratch.push_back(',');
 				append_f32(scratch, value);

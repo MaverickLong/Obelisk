@@ -164,6 +164,8 @@ enum VRSpaceDragMode: Int, CaseIterable, Identifiable, Sendable {
     case rightGripA = 4
     case leftStick = 1
     case rightStick = 2
+    case doubleTapB = 5
+    case doubleTapY = 6
 
     var id: Int { rawValue }
 
@@ -174,6 +176,8 @@ enum VRSpaceDragMode: Int, CaseIterable, Identifiable, Sendable {
         case .rightGripA: "Right Grip + A"
         case .leftStick: "Left Stick"
         case .rightStick: "Right Stick"
+        case .doubleTapB: "Double-Tap B"
+        case .doubleTapY: "Double-Tap Y"
         }
     }
 
@@ -187,6 +191,10 @@ enum VRSpaceDragMode: Int, CaseIterable, Identifiable, Sendable {
             "Hold right Grip, then hold A and move your hand. Keep Grip held and double-tap A to reset."
         case .leftStick, .rightStick:
             "Hold the selected thumbstick down and move your hand. Double-click the stick to reset."
+        case .doubleTapB:
+            "Double-tap B, keep it held on the second tap and move your hand. Virtual Desktop only; use Reset to return."
+        case .doubleTapY:
+            "Double-tap Y, keep it held on the second tap and move your hand. Virtual Desktop only; use Reset to return."
         }
     }
 }
