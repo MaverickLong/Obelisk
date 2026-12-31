@@ -262,6 +262,9 @@ final class CustomGamesModel {
     var searchText: String = ""
     var filter: StorefrontLibraryFilter = .all
     var sort: StorefrontLibrarySort = .lastPlayed
+    /// Called synchronously before launching a custom game (`forVR == false`
+    /// indicates a desktop launch).
+    @ObservationIgnored var onWillLaunch: (@MainActor (_ forVR: Bool) -> Void)?
     var sortOption: CustomGameSortOption {
         get {
             switch sort {
@@ -602,8 +605,9 @@ final class CustomGamesModel {
         runningProcesses[game.id]?.isStopping == true
     }
 
-    func launch(_ game: CustomGame) {
+    func launch(_ game: CustomGame, forVR: Bool = false) {
         guard !isRunning(game) else { return }
+        onWillLaunch?(forVR)
 
         // An app needs no Wine engine: macOS opens it.
         if game.isApp {

@@ -1,4 +1,5 @@
 import AppKit
+import CoreAudio
 import CryptoKit
 import Darwin
 import Foundation
@@ -1904,6 +1905,7 @@ final class VRModel {
             persistSteamVRPath()
             terminateOrphanedRenderers()
             clearRendererPidFile()
+            recoverStrandedVRMicIfNeeded()
             persistTongueCalActive(false)
             persistQuestMicToggle(useQuestMic)
             persistHideDesktopWindowToggle(hideDesktopWindowInVR)
@@ -2308,6 +2310,8 @@ final class VRModel {
                     if let launchId {
                         self.onRequestLaunch?(launchId)
                     }
+                } else {
+                    self.recoverStrandedVRMicIfNeeded()
                 }
             }
         }
@@ -2346,7 +2350,10 @@ final class VRModel {
         clearRendererPidFile()
         isRecording = false
         recordingElapsedSec = 0
-        guard let process = rendererProcess else { return }
+        guard let process = rendererProcess else {
+            recoverStrandedVRMicIfNeeded()
+            return
+        }
         stopRequested = true
         process.terminate()
         if wait {
@@ -2355,8 +2362,156 @@ final class VRModel {
             }
             if process.isRunning {
                 kill(process.processIdentifier, SIGKILL)
+                for _ in 0..<10 where process.isRunning {
+                    Thread.sleep(forTimeInterval: 0.02)
+                }
             }
+            rendererProcess = nil
+            isRunning = false
+            networkBridge?.setServerRunning(false)
+            recoverStrandedVRMicIfNeeded()
         }
+    }
+
+    private static let savedInputUIDFileName = "vr-saved-mic.txt"
+    private static let virtualVRMicUIDs: Set<String> = ["ObeliskVRMic_UID", "VRminMic_UID"]
+
+    /// Restores macOS's default microphone input if it was left stranded on the
+    /// virtual VR mic (e.g. after a renderer crash, SIGKILL, or sleep/reboot)
+    /// while no VR stream server is running, and clears any stale VR mic SHM.
+    func recoverStrandedVRMicIfNeeded() {
+        guard !AppIdentity.isTestHost, !isRunning, rendererProcess == nil else { return }
+        _ = Darwin.unlink("/tmp/obelisk-vr-mic-\(getuid()).shm")
+        let savedFile = dataDirectory.appendingPathComponent(Self.savedInputUIDFileName)
+        guard let curID = Self.currentDefaultInputDevice(),
+              let curUID = Self.audioDeviceUID(for: curID),
+              Self.virtualVRMicUIDs.contains(curUID) else {
+            return
+        }
+        let savedUID = (try? String(contentsOf: savedFile, encoding: .utf8))?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let preferredID: AudioDeviceID? = {
+            if let savedUID, !savedUID.isEmpty, !Self.virtualVRMicUIDs.contains(savedUID) {
+                return Self.findAudioDevice(uid: savedUID)
+            }
+            return nil
+        }()
+        if let targetID = preferredID ?? Self.findFallbackPhysicalInputDevice(),
+           Self.setDefaultInputDevice(targetID) {
+            let name = Self.audioDeviceName(for: targetID) ?? "built-in microphone"
+            appendLog("[mic] Restored macOS microphone input to \(name) (was stranded on \(curUID))")
+            try? FileManager.default.removeItem(at: savedFile)
+        }
+    }
+
+    private static func currentDefaultInputDevice() -> AudioDeviceID? {
+        var addr = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyDefaultInputDevice,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var dev: AudioDeviceID = 0
+        var sz = UInt32(MemoryLayout<AudioDeviceID>.size)
+        guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &addr, 0, nil, &sz, &dev) == noErr,
+              dev != 0 else { return nil }
+        return dev
+    }
+
+    private static func setDefaultInputDevice(_ dev: AudioDeviceID) -> Bool {
+        var addr = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyDefaultInputDevice,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var id = dev
+        return AudioObjectSetPropertyData(
+            AudioObjectID(kAudioObjectSystemObject), &addr, 0, nil,
+            UInt32(MemoryLayout<AudioDeviceID>.size), &id
+        ) == noErr
+    }
+
+    private static func audioDeviceUID(for id: AudioDeviceID) -> String? {
+        var pa = AudioObjectPropertyAddress(
+            mSelector: kAudioDevicePropertyDeviceUID,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var cf: Unmanaged<CFString>?
+        var sz = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
+        guard AudioObjectGetPropertyData(id, &pa, 0, nil, &sz, &cf) == noErr,
+              let str = cf?.takeRetainedValue() as String? else { return nil }
+        return str
+    }
+
+    private static func audioDeviceName(for id: AudioDeviceID) -> String? {
+        var pa = AudioObjectPropertyAddress(
+            mSelector: kAudioObjectPropertyName,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var cf: Unmanaged<CFString>?
+        var sz = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
+        guard AudioObjectGetPropertyData(id, &pa, 0, nil, &sz, &cf) == noErr,
+              let str = cf?.takeRetainedValue() as String? else { return nil }
+        return str
+    }
+
+    private static func audioDeviceHasInput(_ id: AudioDeviceID) -> Bool {
+        var pa = AudioObjectPropertyAddress(
+            mSelector: kAudioDevicePropertyStreamConfiguration,
+            mScope: kAudioDevicePropertyScopeInput,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var sz: UInt32 = 0
+        guard AudioObjectGetPropertyDataSize(id, &pa, 0, nil, &sz) == noErr, sz > 0 else { return false }
+        let raw = UnsafeMutableRawPointer.allocate(byteCount: Int(sz), alignment: MemoryLayout<AudioBufferList>.alignment)
+        defer { raw.deallocate() }
+        guard AudioObjectGetPropertyData(id, &pa, 0, nil, &sz, raw) == noErr else { return false }
+        let list = UnsafeMutableAudioBufferListPointer(raw.assumingMemoryBound(to: AudioBufferList.self))
+        return list.contains { $0.mNumberChannels > 0 }
+    }
+
+    private static func audioDeviceTransportType(_ id: AudioDeviceID) -> UInt32 {
+        var pa = AudioObjectPropertyAddress(
+            mSelector: kAudioDevicePropertyTransportType,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var transport: UInt32 = 0
+        var sz = UInt32(MemoryLayout<UInt32>.size)
+        guard AudioObjectGetPropertyData(id, &pa, 0, nil, &sz, &transport) == noErr else { return 0 }
+        return transport
+    }
+
+    private static func allAudioDeviceIDs() -> [AudioDeviceID] {
+        var addr = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyDevices,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var size: UInt32 = 0
+        guard AudioObjectGetPropertyDataSize(AudioObjectID(kAudioObjectSystemObject), &addr, 0, nil, &size) == noErr else { return [] }
+        var ids = [AudioDeviceID](repeating: 0, count: Int(size) / MemoryLayout<AudioDeviceID>.size)
+        guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &addr, 0, nil, &size, &ids) == noErr else { return [] }
+        return ids
+    }
+
+    private static func findAudioDevice(uid targetUID: String) -> AudioDeviceID? {
+        allAudioDeviceIDs().first { audioDeviceUID(for: $0) == targetUID && audioDeviceHasInput($0) }
+    }
+
+    private static func findFallbackPhysicalInputDevice() -> AudioDeviceID? {
+        var nonVirtual: AudioDeviceID?
+        var anyOther: AudioDeviceID?
+        for id in allAudioDeviceIDs() {
+            guard audioDeviceHasInput(id) else { continue }
+            if let uid = audioDeviceUID(for: id), virtualVRMicUIDs.contains(uid) { continue }
+            let transport = audioDeviceTransportType(id)
+            if transport == kAudioDeviceTransportTypeBuiltIn { return id }
+            if transport != kAudioDeviceTransportTypeVirtual && nonVirtual == nil { nonVirtual = id }
+            if anyOther == nil { anyOther = id }
+        }
+        return nonVirtual ?? anyOther
     }
 
     func shutdown() {

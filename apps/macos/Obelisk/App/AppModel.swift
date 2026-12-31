@@ -165,6 +165,13 @@ final class AppModel {
             accounts(of: section)?.onRemoved = { [weak self] in self?.slotWent($0) }
         }
         for account in accounts { adopt(account) }
+        self.custom.onWillLaunch = { [weak self] forVR in
+            guard let self, !forVR else { return }
+            self.prepareForDesktopLaunch()
+        }
+        self.added.onWillLaunch = { [weak self] in
+            self?.prepareForDesktopLaunch()
+        }
         inviteNotifier?.answer = { [weak self] in self?.answerInviteNotice($0, $1) }
         vr.onRequestLaunch = { [weak self] id in self?.launchVRGame(id: id) }
         vr.onRequestQuit = { [weak self] in
@@ -395,9 +402,20 @@ final class AppModel {
     /// What every account gets from the app as it joins it.
     private func adopt(_ account: any StorefrontAccount) {
         account.setUpdatesAutomatically(updatesGamesAutomatically)
-        guard let steam = account as? SteamModel else { return }
-        steam.overlay = overlay
-        steam.notifier = inviteNotifier
+        let onWillLaunch: @MainActor (String, GamePlatform) -> Void = { [weak self] directory, platform in
+            self?.prepareForGameLaunch(directory: directory, platform: platform)
+        }
+        if let steam = account as? SteamModel {
+            steam.installations.onWillLaunch = onWillLaunch
+            steam.overlay = overlay
+            steam.notifier = inviteNotifier
+        } else if let epic = account as? EpicModel {
+            epic.installations.onWillLaunch = onWillLaunch
+        } else if let gog = account as? GogModel {
+            gog.installations.onWillLaunch = onWillLaunch
+        } else if let xbox = account as? XboxModel {
+            xbox.installations.onWillLaunch = onWillLaunch
+        }
     }
 
     /// A slot went: nothing of the app names it any more, and its
@@ -829,7 +847,42 @@ final class AppModel {
             }
         } else if let raw = id.stripPrefix("custom:"),
                   let game = custom.games.first(where: { $0.id == raw }) {
-            custom.launch(game)
+            custom.launch(game, forVR: true)
+        }
+    }
+
+    /// Stops the VR stream server (if running) and ensures macOS's default
+    /// microphone input is not stranded on the virtual VR mic before starting
+    /// a flat desktop game.
+    private func prepareForDesktopLaunch() {
+        vr.stopServer(wait: true)
+    }
+
+    /// Aligns the VR stream server and macOS microphone input synchronously
+    /// before a storefront game launches. Explicit Desktop launches (`off` or
+    /// unset, plus native macOS builds) stop the VR stream server and restore
+    /// the real Mac mic; explicit VR modes (`openxr`/`openvr`/`steamvr`)
+    /// ensure the VR server is running; `auto` respects the current stream
+    /// state and recovers a stranded VR mic if the stream is stopped.
+    private func prepareForGameLaunch(directory: String, platform: GamePlatform) {
+        guard platform == .windows else {
+            prepareForDesktopLaunch()
+            return
+        }
+        let folder = URL(fileURLWithPath: directory).lastPathComponent
+        let choicesFile = URL(fileURLWithPath: libraryDirectory)
+            .appendingPathComponent("LaunchSettings/\(folder).json")
+        let mode: String? = (try? Data(contentsOf: choicesFile))
+            .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }?["vr_mode"] as? String
+        switch mode {
+        case "openxr", "openvr", "steamvr":
+            vr.ensureRunning()
+        case "auto":
+            if !vr.isRunning {
+                vr.recoverStrandedVRMicIfNeeded()
+            }
+        default:
+            prepareForDesktopLaunch()
         }
     }
 

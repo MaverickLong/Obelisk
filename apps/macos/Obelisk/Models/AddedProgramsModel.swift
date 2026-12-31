@@ -75,6 +75,8 @@ final class AddedProgramsModel {
     @ObservationIgnored private var revision: UInt64 = 0
     /// The number of the last launch failure shown, so each one shows once.
     @ObservationIgnored private var shownReport: UInt64 = 0
+    /// Called synchronously before launching an added program in desktop mode.
+    @ObservationIgnored var onWillLaunch: (@MainActor () -> Void)?
 
     /// The Added programs `core` keeps, whose Game sessions `gameSessions`
     /// holds. Without a core, as in the test host, there are none.
@@ -274,6 +276,7 @@ final class AddedProgramsModel {
     // MARK: Launching
 
     func launch(_ program: AddedProgram) {
+        onWillLaunch?()
         core?.launch(id: program.id)
         refresh()
         gameSessions.refresh()

@@ -320,6 +320,9 @@ final class GameInstallations<Store: InstallationStorefront> {
     private(set) var transferGame: Store.GameID?
     private(set) var isDownloading = false
     private(set) var isLaunching = false
+    /// Called synchronously before launching a receipt so the app can align VR
+    /// stream state (e.g. stop the VR server on Desktop launches).
+    @ObservationIgnored var onWillLaunch: (@MainActor (_ directory: String, _ platform: GamePlatform) -> Void)?
     private(set) var isVerifyingBeforeLaunch = false
     private(set) var launchGame: Store.GameID?
     private(set) var uninstallGame: Store.GameID?
@@ -862,6 +865,7 @@ final class GameInstallations<Store: InstallationStorefront> {
     /// Launches an installation, from its game's page or from the library.
     func launch(_ receipt: Receipt) {
         guard account != nil, canLaunch(receipt.gameID), receipts.contains(receipt) else { return }
+        onWillLaunch?(receipt.directory, receipt.platform)
         rememberLaunch(of: receipt)
         act { $0.launch(receipt) }
     }
@@ -870,6 +874,7 @@ final class GameInstallations<Store: InstallationStorefront> {
     /// configuration tool or alternate renderer) for an installation.
     func launch(_ receipt: Receipt, optionIndex: UInt32) {
         guard account != nil, canLaunch(receipt.gameID), receipts.contains(receipt) else { return }
+        onWillLaunch?(receipt.directory, receipt.platform)
         rememberLaunch(of: receipt)
         act { $0.launch(receipt, optionIndex: optionIndex) }
     }
